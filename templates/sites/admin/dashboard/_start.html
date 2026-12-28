@@ -1,0 +1,11 @@
+{% with status=tenant.status %}<!-- Next -->
+  <section class="card p-6 {{ cls }}">
+    <h3 class="font-semibold">Getting started</h3>
+    <ol class="mt-4 space-y-3 text-sm">
+      <li class="flex gap-3"><span class="grid size-5 shrink-0 place-items-center rounded-full bg-emerald-500 text-white"><svg class="size-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 5 5L20 7"/></svg></span><span class="text-stone-700">Your site is set up</span></li>
+      <li class="flex gap-3"><span class="grid size-5 shrink-0 place-items-center rounded-full bg-emerald-500 text-white"><svg class="size-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 5 5L20 7"/></svg></span><span class="text-stone-700">Coming soon page is ready</span></li>
+      <li class="flex gap-3"><span class="size-5 shrink-0 rounded-full border-2 border-stone-300"></span><a href="{% url 'siteadmin:pages' %}" class="font-medium text-indigo-600 hover:text-indigo-700">Build your pages &rarr;</a></li>
+      <li class="flex gap-3">{% if coming_soon %}<span class="size-5 shrink-0 rounded-full border-2 border-stone-300"></span><a href="{% url 'siteadmin:pages' %}" class="text-stone-500 hover:text-indigo-600">Make your Home page live</a>{% else %}<span class="grid size-5 shrink-0 place-items-center rounded-full bg-emerald-500 text-white"><svg class="size-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 5 5L20 7"/></svg></span><span class="text-stone-700">Your website is live</span>{% endif %}</li>
+    </ol>
+  </section>
+{% endwith %}

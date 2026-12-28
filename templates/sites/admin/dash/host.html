@@ -1,0 +1,41 @@
+{% load static %}<!DOCTYPE html>
+<html lang="en" class="h-full">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{ page_title }} · {{ dash_site|default:site_name }}</title>
+  <meta name="robots" content="noindex, nofollow">
+  <link rel="icon" href="/favicon.ico">
+  <link rel="stylesheet" href="{% static 'css/tailwind.css' %}">
+  <script src="{% static 'js/adminbridge.js' %}" data-api="{% url 'siteadmin:api_data' %}" data-upload="{% url 'siteadmin:api_upload' %}" data-csrf="{{ csrf_token }}"></script>
+</head>
+<body class="h-full overflow-hidden bg-white">
+  {# The whole dashboard: the owner's code, sealed. It can't reach this page, its cookies or its session. #}
+  <iframe title="{{ page_title }}" class="block h-full w-full border-0" data-dash-frame data-admin-frame
+          sandbox="allow-scripts allow-popups allow-popups-to-escape-sandbox allow-downloads allow-modals"
+          referrerpolicy="same-origin"></iframe>
+  {{ doc|json_script:"dash-doc" }}
+
+  {% if draft %}<div class="pointer-events-none fixed top-3 left-1/2 z-50 -translate-x-1/2 rounded-full bg-amber-100 px-3 py-1 text-xs font-semibold text-amber-800 shadow ring-1 ring-amber-200">Draft preview · real data</div>{% endif %}
+
+  {# Always here while developer mode is on, whatever the dashboard's code does: the way to the builders. #}
+  {% if dev_mode %}<details class="group fixed right-3 bottom-3 z-50" data-builder-pill>
+    <summary class="grid size-9 cursor-pointer list-none place-items-center rounded-full bg-stone-900/80 text-white shadow-lg ring-1 ring-white/20 backdrop-blur transition hover:bg-stone-900 [&::-webkit-details-marker]:hidden" title="Builder" aria-label="Builder">
+      <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6Z"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1Z"/></svg>
+    </summary>
+    <div class="absolute right-0 bottom-11 w-60 overflow-hidden rounded-xl border border-stone-200 bg-white py-1 text-sm shadow-xl">
+      <p class="px-4 pt-2 pb-1 text-[11px] font-semibold tracking-wider text-stone-400 uppercase">Builder</p>
+{% if dev_mode %}
+      <a href="{% if page and page.pk %}{% url 'siteadmin:dash_page_edit' page.pk %}{% else %}{% url 'siteadmin:dash_pages' %}{% endif %}" data-dash-edit data-fallback="{% url 'siteadmin:dash_pages' %}" class="block px-4 py-2 font-medium text-stone-800 hover:bg-stone-50">Edit this page</a>
+      <a href="{% url 'siteadmin:dash_builder' %}" class="block px-4 py-2 text-stone-700 hover:bg-stone-50">Dashboard builder</a>
+      <a href="{% url 'siteadmin:pages' %}" class="block px-4 py-2 text-stone-700 hover:bg-stone-50">Website builder</a>
+      {% endif %}
+      <a href="{% url 'siteadmin:data' %}" class="block px-4 py-2 text-stone-700 hover:bg-stone-50">Built-in admin</a>
+      <form method="post" action="{% url 'siteadmin:safe_mode' %}" class="border-t border-stone-100">{% csrf_token %}<input type="hidden" name="on" value="1"><input type="hidden" name="next" value="{% url 'siteadmin:dash_builder' %}">
+        <button class="block w-full px-4 py-2 text-left text-stone-700 hover:bg-stone-50">Safe mode <span class="text-xs text-stone-400">(if it's broken)</span></button></form>
+      <form method="post" action="{% url 'siteadmin:logout' %}">{% csrf_token %}<button class="block w-full px-4 py-2 text-left text-stone-700 hover:bg-stone-50">Sign out</button></form>
+    </div>
+  </details>{% endif %}
+  <script src="{% static 'js/dashhost.js' %}"></script>
+</body>
+</html>

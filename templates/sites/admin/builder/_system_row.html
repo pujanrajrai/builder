@@ -1,0 +1,12 @@
+{% if p %}<div class="flex items-center gap-3 px-5 py-3.5 sm:px-6">
+  <span class="grid size-9 shrink-0 place-items-center rounded-lg {% if on %}bg-emerald-50 text-emerald-600{% else %}bg-stone-100 text-stone-400{% endif %}">
+    {% if icon == "home" %}<svg class="size-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m3 11 9-8 9 8"/><path d="M5 10v10h14V10"/></svg>
+    {% else %}<svg class="size-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2 2M9 2h6"/></svg>{% endif %}
+  </span>
+  <a href="{% url 'siteadmin:page_edit' p.pk %}" class="group min-w-0 flex-1">
+    <span class="flex items-center gap-2"><span class="font-medium text-stone-900 group-hover:text-indigo-700">{{ label }}</span>{% if on %}<span class="rounded-full bg-emerald-50 px-1.5 py-0.5 text-[11px] font-semibold text-emerald-700">Showing</span>{% endif %}{% if p.has_changes %}<span class="rounded-full bg-amber-50 px-1.5 py-0.5 text-[11px] font-semibold text-amber-700">Changes to publish</span>{% endif %}</span>
+    <span class="mt-0.5 block truncate text-xs text-stone-500"><span class="font-mono">{{ where }}</span> · edited {{ p.updated_at|timesince }} ago</span>
+  </a>
+  <a href="{% url 'siteadmin:preview' 'page' p.pk %}" class="hidden rounded-lg px-2 py-1.5 text-[13px] font-semibold text-stone-500 hover:bg-stone-100 hover:text-stone-800 sm:inline">Preview</a>
+  <a href="{% url 'siteadmin:page_edit' p.pk %}" class="rounded-lg px-2.5 py-1.5 text-[13px] font-semibold text-stone-700 ring-1 ring-stone-200 hover:text-indigo-700 hover:ring-indigo-200">Edit</a>
+</div>{% endif %}

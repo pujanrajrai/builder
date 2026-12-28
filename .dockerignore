@@ -1,0 +1,15 @@
+.git
+.envs
+.idea
+.vscode
+__pycache__
+*.pyc
+.venv
+staticfiles
+media
+docker-compose.*.yml
+scripts
+README.md
+LOCAL_CREDENTIALS.md
+assets/node_modules
+media

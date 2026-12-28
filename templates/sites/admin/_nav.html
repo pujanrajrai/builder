@@ -1,0 +1,92 @@
+    <nav class="min-h-0 flex-1 space-y-1 overflow-y-auto p-3 collapsed:overflow-visible" aria-label="Site admin">
+      {% if own_dashboard and not safe_mode %}<a href="{% url 'siteadmin:dashboard' %}" class="nav-item mb-2 bg-indigo-600 text-white hover:bg-indigo-700 hover:text-white">{% include "sites/admin/_icon.html" with name="home" %}<span class="collapsed:hidden">My dashboard</span></a>{% endif %}
+      {% if not dash_only %}{# developer mode off + own dashboard: nothing of the built-in admin #}
+      {% url 'siteadmin:dashboard' as u %}{% include "sites/admin/_nav_single.html" with href=u label="Dashboard" icon="dashboard" active=nav_dashboard %}
+      {% url 'siteadmin:data' as u %}{% include "sites/admin/_nav_single.html" with href=u label="Data" icon="data" active=nav_data_home %}
+      {% if data_forms %}
+      <ul class="relative ml-[1.15rem] space-y-px border-l border-stone-200 pl-2 collapsed:hidden" aria-label="Forms">
+        {% for f in data_forms %}
+        <li><a href="{% url 'siteadmin:entries' f.pk %}" class="flex items-center gap-2 rounded-md px-2.5 py-1.5 text-[13px] transition {% if data_current == f.pk %}bg-stone-900/[.06] font-semibold text-stone-900{% else %}text-stone-600 hover:bg-stone-100 hover:text-stone-900{% endif %}" {% if data_current == f.pk %}aria-current="page"{% endif %}>
+          <span class="truncate">{{ f.name }}</span>
+        </a></li>
+        {% endfor %}
+      </ul>
+      {% endif %}
+      {% url 'siteadmin:history' as u %}{% include "sites/admin/_nav_single.html" with href=u label="History" icon="history" active=nav_history %}
+      {% if error_count or nav_errors %}{% url 'siteadmin:errors' as u %}{% include "sites/admin/_nav_single.html" with href=u label="Errors" icon="bell" active=nav_errors badge=error_count %}{% endif %}
+
+      {% if dev_mode %}
+      <!-- Website Builder: a list (click its heading to hide/show) when the sidebar is open; one icon with a menu when collapsed -->
+      <div class="group/fly relative" data-fly>
+        <button type="button" class="mt-4 flex w-full items-center gap-2 rounded-md px-3 py-1 text-[11px] font-semibold tracking-wider text-stone-400 uppercase hover:text-stone-700 collapsed:hidden" data-group-toggle="website" aria-expanded="true" title="Show or hide">
+          <span class="flex-1 text-left">Website Builder</span>
+          <svg class="size-3.5 transition web-closed:-rotate-90" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+        </button>
+        <div class="space-y-1 collapsed:hidden web-closed:hidden">
+          {% url 'siteadmin:pages' as u %}{% include "sites/admin/_nav_single.html" with href=u label="Pages" icon="pages" active=nav_pages %}
+          {% url 'siteadmin:components' as u %}{% include "sites/admin/_nav_single.html" with href=u label="Components" icon="components" active=nav_components %}
+          {% url 'siteadmin:forms' as u %}{% include "sites/admin/_nav_single.html" with href=u label="Forms" icon="forms" active=nav_forms %}
+          {% url 'siteadmin:algorithms' as u %}{% include "sites/admin/_nav_single.html" with href=u label="Algorithms" icon="code" active=nav_algorithms %}
+          {% url 'siteadmin:files' as u %}{% include "sites/admin/_nav_single.html" with href=u label="Files" icon="files" active=nav_files %}
+          {% url 'siteadmin:seo' as u %}{% include "sites/admin/_nav_single.html" with href=u label="SEO" icon="search" active=nav_seo %}
+          {% url 'siteadmin:secrets' as u %}{% include "sites/admin/_nav_single.html" with href=u label="Secrets" icon="key" active=nav_secrets %}
+          {% url 'siteadmin:ai_prompt' as u %}{% include "sites/admin/_nav_single.html" with href=u label="AI prompt" icon="ai" active=nav_ai %}
+        </div>
+        <button type="button" class="nav-item mt-1 hidden w-full justify-center px-0 collapsed:flex {% if nav_website %}nav-item-active{% endif %}" data-fly-btn aria-haspopup="menu" aria-expanded="false" aria-label="Website Builder menu">
+          {% include "sites/admin/_icon.html" with name="globe" %}
+        </button>
+        <div class="absolute top-0 left-full z-50 hidden pl-3 collapsed:group-hover/fly:block collapsed:group-data-[open]/fly:block" role="menu">
+          <div class="w-52 rounded-xl border border-stone-200 bg-white p-1.5 shadow-xl">
+            <p class="px-2.5 pt-1.5 pb-1 text-[11px] font-semibold tracking-wider text-stone-400 uppercase">Website Builder</p>
+            <a href="{% url 'siteadmin:pages' %}" role="menuitem" class="nav-item {% if nav_pages %}nav-item-active{% endif %}">{% include "sites/admin/_icon.html" with name="pages" %}Pages</a>
+            <a href="{% url 'siteadmin:components' %}" role="menuitem" class="nav-item {% if nav_components %}nav-item-active{% endif %}">{% include "sites/admin/_icon.html" with name="components" %}Components</a>
+            <a href="{% url 'siteadmin:forms' %}" role="menuitem" class="nav-item {% if nav_forms %}nav-item-active{% endif %}">{% include "sites/admin/_icon.html" with name="forms" %}Forms</a>
+            <a href="{% url 'siteadmin:algorithms' %}" role="menuitem" class="nav-item {% if nav_algorithms %}nav-item-active{% endif %}">{% include "sites/admin/_icon.html" with name="code" %}Algorithms</a>
+            <a href="{% url 'siteadmin:files' %}" role="menuitem" class="nav-item {% if nav_files %}nav-item-active{% endif %}">{% include "sites/admin/_icon.html" with name="files" %}Files</a>
+            <a href="{% url 'siteadmin:seo' %}" role="menuitem" class="nav-item {% if nav_seo %}nav-item-active{% endif %}">{% include "sites/admin/_icon.html" with name="search" %}SEO</a>
+            <a href="{% url 'siteadmin:secrets' %}" role="menuitem" class="nav-item {% if nav_secrets %}nav-item-active{% endif %}">{% include "sites/admin/_icon.html" with name="key" %}Secrets</a>
+            <a href="{% url 'siteadmin:ai_prompt' %}" role="menuitem" class="nav-item {% if nav_ai %}nav-item-active{% endif %}">{% include "sites/admin/_icon.html" with name="ai" %}AI prompt</a>
+          </div>
+        </div>
+      </div>
+
+      <!-- Dashboard Builder: the site's own dashboard as code (pages, components), right below the Website Builder -->
+      <div class="group/fly relative" data-fly>
+        <button type="button" class="mt-4 flex w-full items-center gap-2 rounded-md px-3 py-1 text-[11px] font-semibold tracking-wider text-stone-400 uppercase hover:text-stone-700 collapsed:hidden" data-group-toggle="dashboard" aria-expanded="true" title="Show or hide">
+          <span class="flex-1 text-left">Dashboard Builder</span>
+          <svg class="size-3.5 transition dash-closed:-rotate-90" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+        </button>
+        <div class="space-y-1 collapsed:hidden dash-closed:hidden">
+          {% url 'siteadmin:dash_builder' as u %}{% include "sites/admin/_nav_single.html" with href=u label="Overview" icon="palette" active=nav_dash %}
+          {% url 'siteadmin:dash_pages' as u %}{% include "sites/admin/_nav_single.html" with href=u label="Pages" icon="pages" active=nav_dash_pages %}
+          {% url 'siteadmin:dash_components' as u %}{% include "sites/admin/_nav_single.html" with href=u label="Components" icon="components" active=nav_dash_components %}
+          {% url 'siteadmin:dashboard_design' as u %}{% include "sites/admin/_nav_single.html" with href=u label="Built-in home" icon="dashboard" active=nav_home %}
+        </div>
+        <button type="button" class="nav-item mt-1 hidden w-full justify-center px-0 collapsed:flex {% if nav_dashboard_builder %}nav-item-active{% endif %}" data-fly-btn aria-haspopup="menu" aria-expanded="false" aria-label="Dashboard Builder menu">
+          {% include "sites/admin/_icon.html" with name="palette" %}
+        </button>
+        <div class="absolute top-0 left-full z-50 hidden pl-3 collapsed:group-hover/fly:block collapsed:group-data-[open]/fly:block" role="menu">
+          <div class="w-52 rounded-xl border border-stone-200 bg-white p-1.5 shadow-xl">
+            <p class="px-2.5 pt-1.5 pb-1 text-[11px] font-semibold tracking-wider text-stone-400 uppercase">Dashboard Builder</p>
+            <a href="{% url 'siteadmin:dash_builder' %}" role="menuitem" class="nav-item {% if nav_dash %}nav-item-active{% endif %}">{% include "sites/admin/_icon.html" with name="palette" %}Overview</a>
+            <a href="{% url 'siteadmin:dash_pages' %}" role="menuitem" class="nav-item {% if nav_dash_pages %}nav-item-active{% endif %}">{% include "sites/admin/_icon.html" with name="pages" %}Pages</a>
+            <a href="{% url 'siteadmin:dash_components' %}" role="menuitem" class="nav-item {% if nav_dash_components %}nav-item-active{% endif %}">{% include "sites/admin/_icon.html" with name="components" %}Components</a>
+            <a href="{% url 'siteadmin:dashboard_design' %}" role="menuitem" class="nav-item {% if nav_home %}nav-item-active{% endif %}">{% include "sites/admin/_icon.html" with name="dashboard" %}Built-in home</a>
+          </div>
+        </div>
+      </div>
+
+      {% else %}{# developer mode off: no design tools at all, only the site's files #}
+      {% url 'siteadmin:files' as u %}{% include "sites/admin/_nav_single.html" with href=u label="Files" icon="files" active=nav_files %}
+      {% endif %}
+      {% endif %}
+
+      <p class="px-3 pt-5 pb-1 text-[11px] font-semibold tracking-wider text-stone-400 uppercase collapsed:hidden">Account</p>
+      {% url 'siteadmin:password' as u %}{% include "sites/admin/_nav_single.html" with href=u label="Password" icon="lock" active=nav_account %}
+    </nav>
+    <div class="shrink-0 space-y-0.5 border-t border-stone-100 px-3 py-2">
+      {% include "sites/admin/_nav_single.html" with href=site_url|default:"/" label="Visit site" icon="external" external=True %}
+      <form method="post" action="{% url 'siteadmin:logout' %}">{% csrf_token %}
+        {% include "sites/admin/_nav_single.html" with button=True label="Sign out" icon="logout" extra="hover:text-red-600" %}
+      </form>
+    </div>

@@ -1,0 +1,74 @@
+{% extends "sites/admin/layout.html" %}
+{% block title %}{{ file.title }} · Files · {{ site_name }}{% endblock %}
+{% block topbar_left %}
+<div class="flex min-w-0 items-center gap-2 text-sm">
+  <a href="{% url 'siteadmin:files' %}" class="shrink-0 font-medium text-stone-500 hover:text-stone-900">Files</a>
+  <span class="text-stone-300">/</span>
+  <span class="truncate text-base font-semibold tracking-tight">{{ file.title }}</span>
+</div>
+{% endblock %}
+{% block content %}
+<div class="grid gap-5 lg:grid-cols-[1.1fr_1fr]">
+  <!-- preview -->
+  <section class="card overflow-hidden">
+    <div class="grid min-h-72 place-items-center bg-[conic-gradient(#f5f5f4_25%,#fff_0_50%,#f5f5f4_0_75%,#fff_0)] bg-[size:20px_20px] p-6">
+      {% if file.is_image %}<img src="{{ file.url }}?v={{ file.updated_at|date:'U' }}" alt="{{ file.title }}" class="max-h-[420px] max-w-full rounded-lg object-contain shadow-sm">
+      {% else %}<span class="rounded-xl bg-white px-5 py-3 font-mono text-lg font-semibold text-stone-500 uppercase shadow-sm ring-1 ring-stone-200">{{ file.ext|cut:"." }}</span>{% endif %}
+    </div>
+    <dl class="grid grid-cols-2 gap-4 border-t border-stone-200 p-5 text-sm sm:grid-cols-4">
+      <div><dt class="text-xs text-stone-500">Type</dt><dd class="mt-0.5 font-medium uppercase">{{ file.ext|cut:"." }}</dd></div>
+      <div><dt class="text-xs text-stone-500">Size</dt><dd class="mt-0.5 font-medium">{{ file.size|filesizeformat }}</dd></div>
+      <div><dt class="text-xs text-stone-500">Uploaded</dt><dd class="mt-0.5 font-medium">{{ file.uploaded_at|date:"M j, Y" }}</dd></div>
+      <div class="min-w-0"><dt class="text-xs text-stone-500">Original file</dt><dd class="mt-0.5 truncate font-medium" title="{{ file.name }}">{{ file.name }}</dd></div>
+    </dl>
+  </section>
+
+  <div class="space-y-5">
+    <!-- use it -->
+    <section class="card">
+      <div class="border-b border-stone-200 px-5 py-3.5"><h2 class="font-semibold">Use this file</h2><p class="text-xs text-stone-500">Copy the link or a ready-made snippet into your HTML, CSS or JavaScript.</p></div>
+      <div class="space-y-3 p-5">
+        {% if file.is_image %}{% with html='<img src="'|add:file.url|add:'" alt="'|add:file.title|add:'">' %}
+          {% include "sites/admin/builder/_snippet.html" with label="HTML" code=html %}{% endwith %}
+        {% elif file.ext == ".css" %}{% with html='<link rel="stylesheet" href="'|add:file.url|add:'">' %}{% include "sites/admin/builder/_snippet.html" with label="HTML" code=html %}{% endwith %}
+        {% elif file.ext == ".js" %}{% with html='<script src="'|add:file.url|add:'"></script>' %}{% include "sites/admin/builder/_snippet.html" with label="HTML" code=html %}{% endwith %}
+        {% elif file.ext in ".mp4 .webm" %}{% with html='<video src="'|add:file.url|add:'" controls></video>' %}{% include "sites/admin/builder/_snippet.html" with label="HTML" code=html %}{% endwith %}
+        {% elif file.ext in ".mp3 .wav .ogg" %}{% with html='<audio src="'|add:file.url|add:'" controls></audio>' %}{% include "sites/admin/builder/_snippet.html" with label="HTML" code=html %}{% endwith %}
+        {% else %}{% with html='<a href="'|add:file.url|add:'">'|add:file.title|add:'</a>' %}{% include "sites/admin/builder/_snippet.html" with label="HTML" code=html %}{% endwith %}{% endif %}
+        {% if file.ext in ".woff .woff2 .ttf .otf" %}{% with css='@font-face { font-family: "'|add:file.title|add:'"; src: url("'|add:file.url|add:'"); }' %}{% include "sites/admin/builder/_snippet.html" with label="CSS" code=css %}{% endwith %}
+        {% else %}{% with css='url("'|add:file.url|add:'")' %}{% include "sites/admin/builder/_snippet.html" with label="CSS" code=css %}{% endwith %}{% endif %}
+        {% with js='"'|add:file.url|add:'"' %}{% include "sites/admin/builder/_snippet.html" with label="JS" code=js %}{% endwith %}
+        {% include "sites/admin/builder/_snippet.html" with label="Full link" code=full_url %}
+      </div>
+    </section>
+
+    <!-- details -->
+    <form method="post" enctype="multipart/form-data" class="card" novalidate>
+      {% csrf_token %}
+      <div class="border-b border-stone-200 px-5 py-3.5"><h2 class="font-semibold">Details</h2></div>
+      <div class="space-y-4 p-5">
+        {% include "sites/admin/builder/_input.html" with field=form.title %}
+        <div>
+          <label for="{{ form.slug.id_for_label }}" class="mb-1.5 block text-sm font-medium text-stone-700">Link</label>
+          <div class="flex items-stretch overflow-hidden rounded-lg border border-stone-300 bg-white focus-within:border-indigo-500 focus-within:ring-4 focus-within:ring-indigo-500/15 {% if form.slug.errors %}border-red-400{% endif %}">
+            <span class="flex items-center bg-stone-50 px-3 font-mono text-sm text-stone-500">/files/</span>
+            <input id="{{ form.slug.id_for_label }}" name="slug" value="{{ form.slug.value|default:'' }}" class="min-w-0 flex-1 border-0 px-2 py-2.5 font-mono text-sm outline-none" spellcheck="false" required>
+            <span class="flex items-center bg-stone-50 px-3 font-mono text-sm text-stone-500">{{ file.ext }}</span>
+          </div>
+          {% for e in form.slug.errors %}<p class="mt-1.5 text-xs font-medium text-red-600">{{ e }}</p>{% empty %}<p class="mt-1.5 text-xs text-amber-700">Pages that already use this file break if you change its link.</p>{% endfor %}
+        </div>
+        <div>
+          <label class="mb-1.5 block text-sm font-medium text-stone-700" for="replace">Replace file <span class="font-normal text-stone-400">(optional)</span></label>
+          <input id="replace" type="file" name="replace" accept="{{ file.ext }}" class="block w-full text-sm text-stone-600 file:mr-3 file:rounded-lg file:border-0 file:bg-stone-100 file:px-3 file:py-2 file:text-sm file:font-semibold file:text-stone-700 hover:file:bg-stone-200">
+          {% for e in form.replace.errors %}<p class="mt-1.5 text-xs font-medium text-red-600">{{ e }}</p>{% empty %}<p class="mt-1.5 text-xs text-stone-500">Upload a new {{ file.ext }} (up to {{ max_mb }} MB). The link stays the same, so every page shows the new version.</p>{% endfor %}
+        </div>
+      </div>
+      <div class="flex items-center justify-between border-t border-stone-100 px-5 py-3.5">
+        <button type="submit" form="delete-file" class="text-sm font-semibold text-red-600 hover:text-red-700">Delete file</button>
+        <button type="submit" class="btn-primary">Save</button>
+      </div>
+    </form>
+    <form id="delete-file" method="post" action="{% url 'siteadmin:file_delete' file.pk %}" data-confirm="Delete “{{ file.title }}”? Pages that use {{ file.url }} will show a broken link.">{% csrf_token %}</form>
+  </div>
+</div>
+{% endblock %}

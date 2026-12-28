@@ -1,0 +1,61 @@
+{% extends "sites/admin/layout.html" %}
+{% block title %}Dashboard builder · {{ site_name }}{% endblock %}
+{% block page_title %}Dashboard builder{% endblock %}
+{% block topbar_actions %}<a href="{% url 'siteadmin:dash_page_new' %}" class="btn-primary py-2">+ New page</a>{% endblock %}
+{% block content %}
+{% include "sites/admin/dash/_tabs.html" %}
+<p class="mb-5 max-w-3xl text-sm text-stone-600">Your dashboard, built exactly like your website: <strong class="font-medium text-stone-800">pages</strong> and <strong class="font-medium text-stone-800">components</strong> in HTML, CSS and JavaScript. You write all of it: the sidebar, the top bar, tables, cards. <strong class="font-medium text-stone-800">Algorithms</strong> decide what to show. It runs sealed, so no code can reach more than its limits allow.</p>
+
+<div class="grid gap-4 lg:grid-cols-3">
+  <section class="card p-5 lg:col-span-2">
+    <div class="flex flex-wrap items-start gap-4">
+      <div class="min-w-0 flex-1">
+        <h2 class="font-semibold">Your own dashboard is {% if cfg.own_dashboard %}<span class="text-emerald-700">on</span>{% else %}<span class="text-stone-500">off</span>{% endif %}</h2>
+        <p class="mt-1 text-sm text-stone-600">{% if cfg.own_dashboard %}Everyone who signs in sees it at /admin/. The builders stay built in: the round <strong class="font-medium">Builder</strong> button at the bottom right of your dashboard always leads here.{% else %}Everyone sees the built-in admin. Try your pages first with <strong class="font-medium">Open</strong>; switch it on when the home page (/) is published.{% endif %}</p>
+      </div>
+      <form method="post">{% csrf_token %}
+        {% if cfg.own_dashboard %}<button name="action" value="off" class="btn-ghost">Switch off</button>
+        {% else %}<button name="action" value="on" class="btn-primary" {% if not home or not home.ever_published %}disabled title="Publish a page at / first"{% endif %}>Switch on</button>{% endif %}
+      </form>
+    </div>
+    <div class="mt-5 grid gap-3 sm:grid-cols-3">
+      <a href="{% url 'siteadmin:dash_pages' %}" class="rounded-xl bg-stone-50 p-4 ring-1 ring-stone-200 hover:ring-indigo-300"><p class="text-2xl font-semibold">{{ pages|length }}</p><p class="text-sm text-stone-600">pages · {{ pages_live }} live</p></a>
+      <a href="{% url 'siteadmin:dash_components' %}" class="rounded-xl bg-stone-50 p-4 ring-1 ring-stone-200 hover:ring-indigo-300"><p class="text-2xl font-semibold">{{ comps|length }}</p><p class="text-sm text-stone-600">components · {{ comps_live }} live</p></a>
+      <div class="rounded-xl bg-stone-50 p-4 ring-1 ring-stone-200"><p class="text-sm font-semibold">{% if layout %}Layout: {% if layout.ever_published %}<span class="text-emerald-700">live</span>{% else %}draft{% endif %}{% else %}No layout yet{% endif %}</p><p class="mt-1 text-xs text-stone-500">The component called <code class="font-mono">layout</code> wraps every page.</p>{% if layout %}<a class="mt-1 inline-block text-xs font-semibold text-indigo-600" href="{% url 'siteadmin:dash_component_edit' layout.pk %}">Edit the layout</a>{% endif %}</div>
+    </div>
+    {% if home %}<div class="mt-4 flex flex-wrap gap-2"><a href="{{ home.get_absolute_url }}{% if not cfg.own_dashboard %}d/{% endif %}{% if not home.ever_published or home.has_changes %}?draft=1{% endif %}" class="btn-ghost text-sm">Open my dashboard</a></div>{% endif %}
+  </section>
+
+  <section class="card p-5">
+    <h2 class="font-semibold">Starter code</h2>
+    {% if starter_missing %}
+    <p class="mt-1 text-sm text-stone-600">The built-in admin, written as dashboard code you can change in any way: a layout, sidebar, top bar, stat cards, a data table, an entry editor, and Home, Data and Entry pages{% if cfg.admin_theme or cfg.admin_menu %} (with your old colours and menu){% endif %}.</p>
+    <p class="mt-2 text-xs text-stone-500">Adds only what's missing ({{ starter_missing|join:", " }}), as drafts. Nothing you have is changed.</p>
+    <form method="post" class="mt-3">{% csrf_token %}<button name="action" value="starter" class="btn-primary">Add the starter code</button></form>
+    {% else %}
+    <p class="mt-1 text-sm text-stone-600">You have every starter part. Change them in any way: they're yours.</p>
+    {% endif %}
+  </section>
+
+  <section class="card p-5 lg:col-span-2">
+    <h2 class="font-semibold">Limits that always hold</h2>
+    <p class="mt-1 text-sm text-stone-600">Whatever your code (or an AI's) asks for, the server checks every call. Going over is refused with a message: it never half works and can't slow your site down.</p>
+    <div class="mt-3 overflow-x-auto"><table class="w-full text-sm">
+      <thead class="text-left text-xs text-stone-500"><tr><th class="py-1.5 pr-4 font-semibold">What</th><th class="py-1.5 pr-4 font-semibold">Per call</th><th class="py-1.5 pr-4 font-semibold">Per person, per minute</th><th class="py-1.5 font-semibold">Per person, per day</th></tr></thead>
+      <tbody class="divide-y divide-stone-100">
+        <tr><td class="py-1.5 pr-4 font-medium">Read (find, count, get)</td><td class="pr-4">100 entries</td><td class="pr-4">300</td><td>—</td></tr>
+        <tr><td class="py-1.5 pr-4 font-medium">Create / update</td><td class="pr-4">1 entry, checked like the entry form</td><td class="pr-4">60</td><td>2,000</td></tr>
+        <tr><td class="py-1.5 pr-4 font-medium">Delete</td><td class="pr-4">10 entries</td><td class="pr-4">20</td><td>200</td></tr>
+        <tr><td class="py-1.5 pr-4 font-medium">Algorithms</td><td class="pr-4">10 s (5 s before a page), 100 per find</td><td class="pr-4">60 runs</td><td>—</td></tr>
+        <tr><td class="py-1.5 pr-4 font-medium">A page</td><td class="pr-4" colspan="3">3 MB of HTML, 500 items per &lt;x-for&gt;, 64 KB sent and 2 MB answered per call, 5 s of database time</td></tr>
+      </tbody>
+    </table></div>
+  </section>
+
+  <section class="card p-5">
+    <h2 class="font-semibold">If something breaks</h2>
+    <p class="mt-1 text-sm text-stone-600"><strong class="font-medium">Safe mode</strong> switches your own dashboard off, for you only, until you turn it off. It works even when your code hides every button: open <code class="font-mono text-xs">/admin/?safe=1</code>.</p>
+    <form method="post" action="{% url 'siteadmin:safe_mode' %}" class="mt-3">{% csrf_token %}<input type="hidden" name="on" value="{% if safe_mode %}0{% else %}1{% endif %}"><input type="hidden" name="next" value="{{ request.get_full_path }}"><button class="btn-ghost">{% if safe_mode %}Turn off safe mode{% else %}Turn on safe mode{% endif %}</button></form>
+  </section>
+</div>
+{% endblock %}

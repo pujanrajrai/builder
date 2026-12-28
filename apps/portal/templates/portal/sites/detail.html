@@ -1,0 +1,145 @@
+{% extends "portal/layout.html" %}
+{% load humanize %}
+{% block title %}{{ tenant.name }} · Builder admin{% endblock %}
+{% block crumbs %}<a href="{% url 'portal:site_list' %}" class="crumb">Sites</a><span class="crumb-sep">/</span><h1 class="page-title">{{ tenant.name }}</h1>{% endblock %}
+{% block navbar_actions %}
+{% if site_admin_url %}<a href="{{ site_admin_url }}" target="_blank" rel="noopener" class="btn btn-primary btn-sm">{% include "portal/_icon.html" with name="external" %}Open site admin</a>{% endif %}
+<a href="{% url 'portal:site_edit' tenant.pk %}" class="btn btn-ghost btn-sm">{% include "portal/_icon.html" with name="edit" %}Edit details</a>{% endblock %}
+{% block content %}
+<header class="detail-head">
+  <div>
+    <div class="dh-title"><h2>{{ tenant.name }}</h2>{% include "portal/_status.html" with t=tenant %}</div>
+    <p class="muted">{{ tenant.client.name|default:"No client" }} · schema <code>{{ tenant.schema_name }}</code> · added {{ tenant.created_on|date:"M j, Y" }}</p>
+  </div>
+  <form method="post" action="{% url 'portal:site_toggle_suspend' tenant.pk %}" data-confirm="{% if tenant.is_suspended %}Reactivate this site?{% else %}Suspend this site? All its domains will show “unavailable”.{% endif %}">
+    {% csrf_token %}
+    {% if tenant.is_suspended %}<button class="btn btn-ghost btn-sm" type="submit">{% include "portal/_icon.html" with name="play" %}Reactivate</button>
+    {% else %}<button class="btn btn-danger-ghost btn-sm" type="submit">{% include "portal/_icon.html" with name="pause" %}Suspend site</button>{% endif %}
+  </form>
+</header>
+
+<div class="detail-grid">
+  <div class="col">
+    <section class="card">
+      <header class="card-head"><h2>Domains</h2><a href="{% url 'portal:site_edit' tenant.pk %}" class="link">Manage</a></header>
+      <ul class="list">{% for d in domains %}
+        <li><div class="grow"><a href="{{ d.url }}" target="_blank" rel="noopener" class="strong">{{ d.obj.domain }} {% include "portal/_icon.html" with name="external" %}</a></div>
+          <span class="pill">{{ d.obj.get_kind_display }}</span>{% if d.obj.is_primary %}<span class="pill pill-accent">Primary</span>{% endif %}</li>
+      {% endfor %}</ul>
+    </section>
+
+    <section class="card">
+      <header class="card-head"><h2>Client</h2><a href="{% url 'portal:site_edit' tenant.pk %}" class="link">Edit</a></header>
+      {% if tenant.client %}
+      <dl class="dl">
+        <dt>Company</dt><dd>{{ tenant.client.name }}</dd>
+        <dt>Email</dt><dd><a href="mailto:{{ tenant.client.email }}" class="link">{{ tenant.client.email }}</a></dd>
+        <dt>Phone</dt><dd>{{ tenant.client.phone|default:"—" }}</dd>
+        <dt>Address</dt><dd>{{ tenant.client.address|default:"—" }}</dd>
+        {% if tenant.client.notes %}<dt>Notes</dt><dd>{{ tenant.client.notes|linebreaksbr }}</dd>{% endif %}
+      </dl>
+      <h3 class="sub-head">Contact people</h3>
+      <ul class="list">{% for c in contacts %}
+        <li><span class="avatar sm soft">{{ c.name|first|upper }}</span><div class="grow"><strong>{{ c.name }}</strong><span class="muted block">{{ c.position|default:"—" }}</span></div><a href="tel:{{ c.phone }}" class="link">{{ c.phone }}</a></li>
+      {% empty %}<li class="muted">No contact people.</li>{% endfor %}</ul>
+      {% else %}<div class="empty-sm">No client recorded. <a href="{% url 'portal:site_edit' tenant.pk %}" class="link">Add one</a>.</div>{% endif %}
+    </section>
+
+    <section class="card" data-developer-mode>
+      <header class="card-head"><h2>Developer mode</h2>
+        {% if tenant.developer_on %}<span class="pill pill-accent">On{% if tenant.developer_until %} until {{ tenant.developer_until|date:"M j, H:i" }}{% endif %}</span>{% else %}<span class="pill">Off</span>{% endif %}</header>
+      <p class="hint">While it's on, the site's people can design: website pages and components, form fields, algorithms, SEO and the dashboard builder. Off, they only use the site (data, entries, files, history) and no design option is shown.</p>
+      <form method="post" action="{% url 'portal:site_developer_mode' tenant.pk %}" class="dev-form">
+        {% csrf_token %}
+        <label class="radio"><input type="radio" name="mode" value="off" {% if not tenant.developer_on %}checked{% endif %}> Off</label>
+        <label class="radio"><input type="radio" name="mode" value="on" {% if tenant.developer_on and not tenant.developer_until %}checked{% endif %}> On</label>
+        <label class="radio"><input type="radio" name="mode" value="until" {% if tenant.developer_on and tenant.developer_until %}checked{% endif %}> On until</label>
+        <input type="datetime-local" name="until" class="input input-sm" value="{% if tenant.developer_until %}{{ tenant.developer_until|date:'Y-m-d\TH:i' }}{% endif %}" aria-label="Developer mode switches off at">
+        <button class="btn btn-primary btn-sm" type="submit">Save</button>
+      </form>
+    </section>
+
+    <section class="card">
+      <header class="card-head"><h2>Site logins</h2><button type="button" class="link" data-toggle-panel="login">Add or reset login</button></header>
+      {% if site_admin_url %}<p class="login-url">Clients sign in at <a href="{{ site_admin_url }}" target="_blank" rel="noopener" class="link">{{ site_admin_url }}</a></p>{% endif %}
+      <ul class="list">{% for u in logins %}
+        <li><span class="avatar sm soft">{{ u.email|first|upper }}</span><div class="grow"><strong>{{ u.email }}</strong><span class="muted block">{{ u.full_name|default:"" }}{% if u.full_name %} · {% endif %}{% if u.last_login %}last sign-in {{ u.last_login|naturaltime }}{% else %}never signed in{% endif %}</span></div></li>
+      {% empty %}<li class="muted">No logins yet.</li>{% endfor %}</ul>
+      <form method="post" action="{% url 'portal:site_save_login' tenant.pk %}" class="panel-form" data-panel="login" {% if open_panel != "login" %}hidden{% endif %} novalidate>
+        {% csrf_token %}
+        <p class="hint">Enter an existing email to reset its password, or a new one to add a login.</p>
+        <div class="grid-fields two">
+          {% include "portal/_field.html" with field=login_form.email %}
+          {% include "portal/_field.html" with field=login_form.full_name %}
+          <div class="fld full{% if login_form.password.errors %} has-error{% endif %}">
+            <label for="{{ login_form.password.id_for_label }}">Password</label>
+            <div class="input-group">{{ login_form.password }}<button type="button" class="addon-btn" data-generate-password>{% include "portal/_icon.html" with name="key" %}Generate</button><button type="button" class="addon-btn" data-copy-password>Copy</button></div>
+            {% for e in login_form.password.errors %}<p class="err">{{ e }}</p>{% endfor %}
+          </div>
+        </div>
+        <div class="panel-actions"><button type="button" class="btn btn-ghost btn-sm" data-toggle-panel="login">Cancel</button><button class="btn btn-primary btn-sm" type="submit">Save login</button></div>
+      </form>
+    </section>
+  </div>
+
+  <div class="col">
+    <section class="card plan-card">
+      <header class="card-head"><h2>Plan</h2></header>
+      {% if current %}
+      <div class="pc-top">
+        <div><p class="pc-name">{{ current.plan_name }}</p><p class="muted">{{ current.starts_on|date:"M j, Y" }} → {{ current.ends_on|date:"M j, Y" }} · {{ current.get_kind_display }}</p>
+          <p class="muted">Renews at {{ CURRENCY }} {{ current.plan.recurring_price|floatformat:0|intcomma }} / {{ current.plan.renewal_per_label }}</p></div>
+        <div class="pc-price">{{ CURRENCY }} {{ current.final_price|floatformat:2|intcomma }}{% if current.discount_amount %}<span class="strike">{{ current.price|floatformat:2|intcomma }}</span>{% endif %}</div>
+      </div>
+      {% with d=tenant.days_left %}
+      <div class="pc-days">
+        {% if d is not None and d > 0 %}<strong class="{% if d <= 3 %}text-bad{% elif d <= 7 %}text-warn{% endif %}">{{ d }} day{{ d|pluralize }} left</strong>{% else %}<strong class="text-bad">Expired{% if tenant.expires_on %} on {{ tenant.expires_on|date:"M j, Y" }}{% endif %}</strong>{% endif %}
+        {% if tenant.is_suspended %}<span class="pill pill-bad">Suspended</span>{% endif %}
+      </div>
+      {% endwith %}
+      {% else %}
+      <div class="empty-sm">No active plan. The site is offline until a plan is issued.</div>
+      {% endif %}
+      <div class="pc-actions">
+        {% if current %}
+        <form method="post" action="{% url 'portal:site_renew' tenant.pk %}" data-confirm="Renew {{ current.plan_name }} for {{ current.plan.renewal_duration_label }} at ({{ CURRENCY }} {{ current.plan.recurring_price|floatformat:2|intcomma }}), starting {{ current.ends_on|date:'M j, Y' }} (or today if already expired)?">{% csrf_token %}
+          <button class="btn btn-primary btn-sm" type="submit">{% include "portal/_icon.html" with name="refresh" %}Renew · {{ CURRENCY }} {{ current.plan.recurring_price|floatformat:0|intcomma }} / {{ current.plan.renewal_per_label }}</button></form>
+        {% endif %}
+        <button type="button" class="btn btn-ghost btn-sm" data-toggle-panel="change">{% include "portal/_icon.html" with name="swap" %}{% if current %}Change plan{% else %}Issue a plan{% endif %}</button>
+      </div>
+
+      <form method="post" action="{% url 'portal:site_change_plan' tenant.pk %}" class="panel-form" data-panel="change" {% if open_panel != "change" %}hidden{% endif %} novalidate>
+        {% csrf_token %}
+        {% if current %}<div class="alert alert-warn">The current <strong>{{ current.plan_name }}</strong> subscription will be <strong>cancelled</strong> and a new one issued. It stays in the history below.</div>{% endif %}
+        <div class="grid-fields two">
+          {% include "portal/_field.html" with field=change_form.plan %}
+          {% include "portal/_field.html" with field=change_form.starts_on %}
+          {% include "portal/_field.html" with field=change_form.charge full=1 %}
+          {% include "portal/_field.html" with field=change_form.reason full=1 %}
+        </div>
+        <div class="plan-summary" data-plan-summary hidden></div>
+        <div class="panel-actions"><button type="button" class="btn btn-ghost btn-sm" data-toggle-panel="change">Cancel</button><button class="btn btn-primary btn-sm" type="submit">{% if current %}Cancel current & issue new{% else %}Issue plan{% endif %}</button></div>
+      </form>
+    </section>
+
+    <section class="card">
+      <header class="card-head"><h2>Subscription history</h2></header>
+      {% if history %}
+      <table class="table compact">
+        <thead><tr><th>Plan</th><th>Period</th><th class="num">Paid</th><th>Status</th></tr></thead>
+        <tbody>{% for s in history %}
+          <tr class="{% if s.status == 'cancelled' %}is-muted{% endif %}">
+            <td><strong>{{ s.plan_name }}</strong> <span class="pill pill-{% if s.kind == 'initial' %}accent{% else %}ended{% endif %}">{{ s.get_kind_display }}</span>{% if s.note %}<span class="muted block">{{ s.note }}</span>{% endif %}</td>
+            <td>{{ s.starts_on|date:"M j, Y" }} → {{ s.ends_on|date:"M j, Y" }}</td>
+            <td class="num">{{ s.final_price|floatformat:2|intcomma }}</td>
+            <td><span class="pill pill-{{ s.status }}">{{ s.status|title }}</span>
+              {% if s.cancelled_at %}<span class="muted block" title="{{ s.cancel_reason }}">{{ s.cancelled_at|date:"M j" }}{% if s.cancelled_by %} by {{ s.cancelled_by.email }}{% endif %}</span>{% endif %}</td>
+          </tr>{% endfor %}
+        </tbody>
+      </table>
+      {% else %}<div class="empty-sm">No subscriptions yet.</div>{% endif %}
+    </section>
+  </div>
+</div>
+{{ plans_data|json_script:"plans-data" }}
+{% endblock %}

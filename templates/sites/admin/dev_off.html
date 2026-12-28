@@ -1,0 +1,12 @@
+{% extends "sites/admin/layout.html" %}
+{% block title %}Developer mode is off · {{ site_name }}{% endblock %}
+{% block page_title %}Developer mode is off{% endblock %}
+{% block content %}
+<section class="card mx-auto mt-6 max-w-lg p-8 text-center">
+  <span class="mx-auto grid size-12 place-items-center rounded-2xl bg-stone-100 text-stone-600">{% include "sites/admin/_icon.html" with name="lock" %}</span>
+  <h2 class="mt-4 text-lg font-semibold">Designing is switched off</h2>
+  <p class="mt-2 text-sm text-stone-600">{{ text }}</p>
+  <p class="mt-1 text-sm text-stone-500">You can still use everything else: your data, files and history.</p>
+  <a href="{% url 'siteadmin:dashboard' %}" class="btn-primary mt-6">Back to the dashboard</a>
+</section>
+{% endblock %}

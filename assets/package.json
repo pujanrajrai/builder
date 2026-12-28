@@ -1,0 +1,13 @@
+{
+  "name": "builder-assets",
+  "private": true,
+  "description": "Tailwind build for tenant-facing pages (templates/sites).",
+  "scripts": {
+    "build": "tailwindcss -i tailwind.css -o ../static/css/tailwind.css --minify",
+    "watch": "tailwindcss -i tailwind.css -o ../static/css/tailwind.css --watch=always"
+  },
+  "devDependencies": {
+    "@tailwindcss/cli": "^4",
+    "tailwindcss": "^4"
+  }
+}

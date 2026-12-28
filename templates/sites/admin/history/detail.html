@@ -1,0 +1,45 @@
+{% extends "sites/admin/layout.html" %}
+{% block title %}{{ log.get_action_display }} {{ log.label }} · History · {{ site_name }}{% endblock %}
+{% block topbar_left %}
+<div class="flex min-w-0 items-center gap-2 text-sm">
+  <a href="{% url 'siteadmin:history' %}" class="shrink-0 font-medium text-stone-500 hover:text-stone-900">History</a>
+  <span class="text-stone-300">/</span>
+  <span class="truncate text-base font-semibold tracking-tight">{{ log.label }}</span>
+</div>
+{% endblock %}
+{% block topbar_actions %}
+{% if not log.undone_at %}
+{% if pending > 1 %}<form method="post" action="{% url 'siteadmin:history_undo' log.pk %}" data-confirm="Undo all {{ pending }} changes made in this action or run?">{% csrf_token %}<input type="hidden" name="all" value="1"><button class="btn-ghost py-2">Undo all {{ pending }} changes</button></form>{% endif %}
+<form method="post" action="{% url 'siteadmin:history_undo' log.pk %}" data-confirm="{% if log.action == 'delete' %}Bring this back?{% elif log.action == 'create' %}Remove what was created?{% else %}Put the old values back?{% endif %}">{% csrf_token %}<button class="btn-primary py-2">{% if log.action == "delete" %}Restore{% elif log.action == "create" %}Undo create{% else %}Undo edit{% endif %}</button></form>
+{% endif %}
+{% endblock %}
+{% block content %}
+<section class="card">
+  <div class="flex flex-wrap items-center gap-x-4 gap-y-1 border-b border-stone-100 px-5 py-2.5 text-xs text-stone-500">
+    {% include "sites/admin/history/_action.html" with a=log.action label=log.get_action_display %}
+    <span>{{ log.get_model_display }} <span class="font-mono text-stone-700">#{{ log.object_id }}</span>{% if form %} in <a class="font-medium text-indigo-600 hover:underline" href="{% url 'siteadmin:entries' form.pk %}">{{ form.name }}</a>{% endif %}</span>
+    <span>When <span class="font-medium text-stone-700" title="{{ log.created_at|date:'l j F Y, H:i:s' }}">{{ log.created_at|date:"M j, Y H:i:s" }}</span></span>
+    <span>Who <span class="font-medium text-stone-700">{{ log.actor }}</span></span>
+    {% if in_batch > 1 %}<a class="font-medium text-indigo-600 hover:underline" href="{% url 'siteadmin:history' %}?batch={{ log.batch }}">{{ in_batch }} changes in the same action or run</a>{% endif %}
+    {% if log.undone_at %}<span class="ml-auto rounded-md bg-amber-50 px-2 py-0.5 font-medium text-amber-800">Undone {{ log.undone_at|timesince }} ago by {{ log.undone_by }}</span>{% endif %}
+  </div>
+  <div class="overflow-x-auto">
+    <table class="w-full table-fixed text-left text-sm">
+      <thead><tr class="text-[11px] font-semibold tracking-[.06em] text-stone-500 uppercase">
+        <th class="w-48 border-b border-stone-200 bg-stone-50 px-5 py-2">Field</th>
+        <th class="border-b border-stone-200 bg-stone-50 px-4 py-2">Before</th>
+        <th class="border-b border-stone-200 bg-stone-50 px-4 py-2">After</th>
+      </tr></thead>
+      <tbody>
+        {% for r in rows %}
+        <tr class="{% if r.changed %}bg-amber-50/40{% endif %} align-top">
+          <td class="border-b border-stone-100 px-5 py-2.5 font-medium text-stone-600">{{ r.label }}{% if r.changed and log.action == "update" %} <span class="ml-1 rounded bg-amber-100 px-1 text-[10px] font-bold text-amber-800 uppercase">changed</span>{% endif %}</td>
+          <td class="border-b border-stone-100 px-4 py-2.5 break-words {% if log.action == 'create' %}text-stone-300{% elif r.changed %}text-red-800{% endif %}">{% if log.action == "create" %}—{% elif r.label in code_fields %}<pre class="max-h-72 overflow-auto rounded-lg bg-stone-50 p-2 font-mono text-xs whitespace-pre-wrap">{{ r.before|default:"" }}</pre>{% else %}{{ r.before|default_if_none:"—" }}{% endif %}</td>
+          <td class="border-b border-stone-100 px-4 py-2.5 break-words {% if log.action == 'delete' %}text-stone-300{% elif r.changed %}text-emerald-800{% endif %}">{% if log.action == "delete" %}—{% elif r.label in code_fields %}<pre class="max-h-72 overflow-auto rounded-lg bg-stone-50 p-2 font-mono text-xs whitespace-pre-wrap">{{ r.after|default:"" }}</pre>{% else %}{{ r.after|default_if_none:"—" }}{% endif %}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endblock %}

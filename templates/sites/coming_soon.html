@@ -1,0 +1,51 @@
+{% extends "sites/base.html" %}
+{% block title %}{{ site_name }} · Coming soon{% endblock %}
+{% block description %}{{ site_name }} is launching a new website soon.{% endblock %}
+{% block robots %}<meta name="robots" content="noindex">{% endblock %}
+{% block body %}
+<div class="relative isolate flex min-h-full flex-col overflow-hidden">
+  <!-- background -->
+  <div aria-hidden="true" class="pointer-events-none absolute inset-0 -z-10">
+    <div class="absolute -top-48 left-1/2 h-[40rem] w-[40rem] -translate-x-1/2 rounded-full bg-linear-to-tr from-indigo-200 via-sky-100 to-amber-100 opacity-70 blur-3xl"></div>
+    <div class="absolute -bottom-40 -right-24 h-[28rem] w-[28rem] rounded-full bg-linear-to-tr from-rose-100 to-indigo-100 opacity-60 blur-3xl"></div>
+    <div class="absolute inset-0 bg-[linear-gradient(to_right,rgba(28,25,23,0.05)_1px,transparent_1px),linear-gradient(to_bottom,rgba(28,25,23,0.05)_1px,transparent_1px)] bg-[size:56px_56px] [mask-image:radial-gradient(ellipse_at_center,black_35%,transparent_75%)]"></div>
+  </div>
+
+  <header class="mx-auto flex w-full max-w-6xl items-center justify-between gap-4 px-6 py-6">
+    <div class="flex items-center gap-3">
+      <span class="grid size-10 place-items-center rounded-xl bg-stone-900 text-sm font-bold tracking-wide text-white shadow-sm">{{ initials }}</span>
+      <span class="text-base font-semibold tracking-tight">{{ site_name }}</span>
+    </div>
+    <span class="hidden rounded-full border border-stone-200 bg-white/70 px-3 py-1 text-xs font-medium text-stone-500 backdrop-blur sm:inline-block">{{ host }}</span>
+  </header>
+
+  <main class="mx-auto flex w-full max-w-3xl flex-1 flex-col items-center justify-center px-6 py-20 text-center">
+    <span class="inline-flex items-center gap-2 rounded-full border border-indigo-200 bg-white/80 px-4 py-1.5 text-sm font-medium text-indigo-700 shadow-sm backdrop-blur">
+      <span class="relative flex size-2">
+        <span class="absolute inline-flex h-full w-full animate-ping rounded-full bg-indigo-400 opacity-75"></span>
+        <span class="relative inline-flex size-2 rounded-full bg-indigo-500"></span>
+      </span>
+      Launching soon
+    </span>
+
+    <h1 class="mt-8 text-5xl font-semibold tracking-tight text-balance sm:text-7xl">{{ site_name }}</h1>
+    <p class="mt-6 max-w-xl text-lg text-pretty text-stone-600 sm:text-xl">
+      Our new website is being crafted right now. We can't wait to show you what we've been working on.
+    </p>
+
+    <div class="mt-14 w-full max-w-sm" aria-label="Launch progress">
+      <div class="flex justify-between text-xs font-medium tracking-wide text-stone-500 uppercase">
+        <span class="text-indigo-600">Design</span><span class="text-indigo-600">Build</span><span>Launch</span>
+      </div>
+      <div class="mt-3 h-1.5 overflow-hidden rounded-full bg-stone-200/80">
+        <div class="h-full w-2/3 rounded-full bg-linear-to-r from-indigo-500 to-sky-400"></div>
+      </div>
+    </div>
+  </main>
+
+  <footer class="mx-auto flex w-full max-w-6xl flex-col items-center gap-2 px-6 py-8 text-sm text-stone-500 sm:flex-row sm:justify-between">
+    <span>&copy; {% now "Y" %} {{ site_name }}</span>
+    <span>Website by Builder</span>
+  </footer>
+</div>
+{% endblock %}

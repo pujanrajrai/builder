@@ -1,0 +1,31 @@
+{% extends "portal/layout.html" %}
+{% block title %}Security · Builder admin{% endblock %}
+{% block crumbs %}<h1 class="page-title">Security</h1>{% endblock %}
+{% block content %}
+<section class="kpis three">
+  <div class="kpi"><span class="kpi-label">Failed sign-ins (24h)</span><span class="kpi-value{% if failures_24h %} warn{% endif %}">{{ failures_24h }}</span></div>
+  <div class="kpi"><span class="kpi-label">Blocked IPs</span><span class="kpi-value{% if active_blocks %} bad{% endif %}">{{ active_blocks|length }}</span></div>
+  <div class="kpi"><span class="kpi-label">Successful sign-ins</span><span class="kpi-value">{{ recent_success|length }}</span><span class="kpi-sub">most recent 10</span></div>
+</section>
+<section class="card">
+  <header class="card-head"><h2>Blocked IPs</h2></header>
+  {% if active_blocks %}
+  <table class="table"><thead><tr><th>IP</th><th>Reason</th><th class="num">Until</th></tr></thead>
+    <tbody>{% for b in active_blocks %}<tr><td><code>{{ b.ip }}</code></td><td>{{ b.reason }}</td><td class="num">{{ b.blocked_until|date:"M j, H:i" }}</td></tr>{% endfor %}</tbody></table>
+  {% else %}<div class="empty-sm">No IPs are blocked.</div>{% endif %}
+</section>
+<section class="card">
+  <header class="card-head"><h2>Recent failed sign-ins</h2></header>
+  {% if recent_failures %}
+  <table class="table"><thead><tr><th>When</th><th>Email</th><th>IP</th><th>Step</th></tr></thead>
+    <tbody>{% for a in recent_failures %}<tr><td>{{ a.created_at|date:"M j, H:i:s" }}</td><td>{{ a.email }}</td><td><code>{{ a.ip }}</code></td><td><span class="pill pill-bad">{{ a.get_stage_display }}</span></td></tr>{% endfor %}</tbody></table>
+  {% else %}<div class="empty-sm">No failed sign-ins.</div>{% endif %}
+</section>
+<section class="card">
+  <header class="card-head"><h2>Recent successful sign-ins</h2></header>
+  {% if recent_success %}
+  <table class="table"><thead><tr><th>When</th><th>Email</th><th>IP</th></tr></thead>
+    <tbody>{% for a in recent_success %}<tr><td>{{ a.created_at|date:"M j, H:i:s" }}</td><td>{{ a.email }}</td><td><code>{{ a.ip }}</code></td></tr>{% endfor %}</tbody></table>
+  {% else %}<div class="empty-sm">None yet.</div>{% endif %}
+</section>
+{% endblock %}

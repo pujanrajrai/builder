@@ -1,0 +1,12 @@
+{% extends "sites/base.html" %}
+{% block title %}{{ site_name }} · Temporarily unavailable{% endblock %}
+{% block robots %}<meta name="robots" content="noindex">{% endblock %}
+{% block body %}
+<div class="flex min-h-full flex-col items-center justify-center px-6 py-20 text-center">
+  <span class="grid size-14 place-items-center rounded-2xl bg-stone-200/70 text-stone-500">
+    <svg class="size-7" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+  </span>
+  <h1 class="mt-6 text-3xl font-semibold tracking-tight text-balance sm:text-4xl">This website is temporarily unavailable</h1>
+  <p class="mt-4 max-w-md text-base text-pretty text-stone-600">{{ site_name }} will be back soon. Please check again later.</p>
+</div>
+{% endblock %}

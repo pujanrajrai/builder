@@ -1,0 +1,5 @@
+<div>
+  <label for="{{ field.id_for_label }}" class="mb-1.5 block text-sm font-medium text-stone-700">{{ field.label }}</label>
+  <input id="{{ field.id_for_label }}" name="{{ field.html_name }}" value="{% if field.name == 'path' and field.field.disabled and not field.value %}Every address{% else %}{{ field.value|default:'' }}{% endif %}" class="input {% if mono %}font-mono text-sm{% endif %} {% if field.errors %}border-red-400{% endif %} {% if field.field.disabled %}cursor-not-allowed bg-stone-50 text-stone-500{% endif %}" {% if field.field.disabled %}disabled{% endif %} {% if field.field.required %}required{% endif %} {% for k, v in field.field.widget.attrs.items %}{{ k }}="{{ v }}" {% endfor %}>
+  {% for e in field.errors %}<p class="mt-1.5 text-xs font-medium text-red-600">{{ e }}</p>{% empty %}{% if field.help_text %}<p class="mt-1.5 text-xs text-stone-500">{{ field.help_text }}</p>{% endif %}{% endfor %}
+</div>

@@ -1,0 +1,141 @@
+{% extends "sites/admin/layout.html" %}
+{% block title %}{{ obj.name }} · Data · {{ site_name }}{% endblock %}
+{% block topbar_left %}
+<div class="flex min-w-0 items-center gap-2 text-sm">
+  {% if dash_only %}<a href="{% url 'siteadmin:dashboard' %}" class="shrink-0 font-medium text-stone-500 hover:text-stone-900">Dashboard</a>{% else %}<a href="{% url 'siteadmin:data' %}" class="shrink-0 font-medium text-stone-500 hover:text-stone-900">Data</a>{% endif %}
+  <span class="text-stone-300">/</span>
+  <span class="truncate text-base font-semibold tracking-tight">{{ obj.name }}</span>
+  <span class="shrink-0 rounded-md bg-stone-100 px-1.5 py-0.5 text-xs font-semibold text-stone-600 tabular-nums" title="{{ total_all }} entries">{{ total_label }}</span>
+</div>
+{% endblock %}
+{% block topbar_actions %}
+{% if dev_mode %}<a href="{% url 'siteadmin:form_edit' obj.pk %}" class="btn-ghost hidden py-2 md:inline-flex">Edit form</a>{% endif %}
+<a href="{% url 'siteadmin:entry_new' obj.pk %}" class="btn-primary py-2"><svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg><span class="hidden sm:inline">Add entry</span></a>
+{% endblock %}
+{% block content %}
+{% if linked_by %}<div class="mb-4 flex items-center gap-3 rounded-xl bg-indigo-50 px-4 py-2.5 text-sm text-indigo-900 ring-1 ring-indigo-100">Showing entries whose <strong>{{ linked_by.0 }}</strong> is “{{ linked_by.1 }}”.<a class="ml-auto font-semibold hover:underline" href="{% url 'siteadmin:entries' obj.pk %}">Show all</a></div>{% endif %}
+
+<section class="overflow-hidden rounded-2xl border border-stone-200 bg-white shadow-[0_1px_2px_rgba(0,0,0,.04)]" data-table>
+  <!-- toolbar -->
+  <div class="flex flex-col gap-2.5 border-b border-stone-200 px-3 py-2.5 lg:flex-row lg:items-center">
+    <form method="get" class="flex flex-1 flex-wrap items-center gap-2" data-autosubmit>
+      {% if request.GET.o %}<input type="hidden" name="o" value="{{ request.GET.o }}">{% endif %}
+      <label class="relative min-w-0 flex-1 sm:max-w-xs lg:w-64 lg:flex-none">
+        <span class="sr-only">Search</span>
+        <svg class="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-stone-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+        <input type="search" name="q" value="{{ q }}" placeholder="Search…" data-search
+          class="block h-9 w-full rounded-lg border border-stone-300 bg-white pr-10 pl-9 text-sm placeholder:text-stone-400 focus:border-indigo-500 focus:ring-4 focus:ring-indigo-500/15 focus:outline-none">
+        <kbd class="pointer-events-none absolute top-1/2 right-2.5 hidden -translate-y-1/2 rounded border border-stone-200 px-1.5 font-mono text-[10px] text-stone-400 sm:block">/</kbd>
+      </label>
+      {% for key, label, choices in filters %}
+      <select name="{{ key }}" aria-label="Filter by {{ label }}" data-filter
+        class="h-9 rounded-lg border pr-8 pl-3 text-sm focus:border-indigo-500 focus:ring-4 focus:ring-indigo-500/15 focus:outline-none {% if key in active_filters %}border-indigo-400 bg-indigo-50 font-medium text-indigo-900{% else %}border-stone-300 bg-white{% endif %}">
+        <option value="">{{ label }}: All</option>
+        {% for value, name in choices %}<option value="{{ value }}" {% for k, v in active_filters.items %}{% if k == key and v == value %}selected{% endif %}{% endfor %}>{{ label }}: {{ name }}</option>{% endfor %}
+      </select>
+      {% endfor %}
+      {% if filtered %}<a href="{% url 'siteadmin:entries' obj.pk %}" class="h-9 rounded-lg px-2.5 text-sm leading-9 font-medium text-stone-500 hover:bg-stone-100 hover:text-stone-900">Clear</a>{% endif %}
+      <div class="ml-auto flex items-center gap-2 lg:ml-0">
+        <a href="{% url 'siteadmin:entry_export' obj.pk %}" class="inline-flex h-9 items-center gap-1.5 rounded-lg border border-stone-300 bg-white px-3 text-sm font-medium text-stone-700 hover:bg-stone-50" title="Download all entries as CSV"><svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11m0 0-4-4m4 4 4-4M5 19h14"/></svg><span class="hidden sm:inline">Export</span></a>
+      </div>
+    </form>
+  </div>
+
+  <form method="post" action="{% url 'siteadmin:entry_bulk' obj.pk %}" id="bulk-form" data-bulk data-confirm-delete="Delete the selected entries? This can't be undone.">{% csrf_token %}<input type="hidden" name="next" value="{{ request.get_full_path }}"></form>
+
+  <!-- table -->
+  <div class="max-h-[calc(100dvh-13rem)] min-h-48 overflow-auto overscroll-contain">
+    <table class="w-full border-separate border-spacing-0 text-left text-[13.5px] text-stone-700">
+      <thead>
+        <tr class="text-[11px] font-semibold tracking-[.06em] text-stone-500 uppercase">
+          <th class="sticky top-0 z-10 w-11 border-b border-stone-200 bg-stone-50/95 py-2.5 pr-1 pl-4 backdrop-blur"><input type="checkbox" class="size-4 accent-stone-900" aria-label="Select all on this page" data-check-all></th>
+          {% for h in headers %}
+          <th class="sticky top-0 z-10 border-b border-stone-200 bg-stone-50/95 px-3 py-2.5 whitespace-nowrap backdrop-blur {% if h.numeric %}text-right{% endif %}" {% if h.state %}aria-sort="{% if h.state == 'asc' %}ascending{% else %}descending{% endif %}"{% endif %}>
+            {% if h.sortable %}<a href="?{% if keep_no_order %}{{ keep_no_order }}&amp;{% endif %}o={{ h.next }}" class="group/sort inline-flex items-center gap-1 rounded transition hover:text-stone-900 {% if h.state %}text-stone-900{% endif %}">{{ h.label }}<svg class="size-3.5 {% if not h.state %}opacity-0 group-hover/sort:opacity-50{% endif %}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">{% if h.state == "asc" %}<path d="m6 15 6-6 6 6"/>{% elif h.state == "desc" %}<path d="m6 9 6 6 6-6"/>{% else %}<path d="m7 10 5-5 5 5M7 14l5 5 5-5"/>{% endif %}</svg></a>{% else %}{{ h.label }}{% endif %}
+          </th>
+          {% endfor %}
+          {% if obj.public_entries %}<th class="sticky top-0 z-10 border-b border-stone-200 bg-stone-50/95 px-3 py-2.5 backdrop-blur">Public</th>{% endif %}
+          <th class="sticky top-0 right-0 z-20 w-px border-b border-stone-200 bg-stone-50/95 py-2.5 pr-4 pl-2 backdrop-blur"><span class="sr-only">Actions</span></th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for e, values in rows %}
+        <tr class="group/row cursor-pointer transition-colors hover:bg-stone-50 data-[selected]:bg-indigo-50/70" data-href="{% url 'siteadmin:entry_view' obj.pk e.pk %}">
+          <td class="border-b border-stone-100 py-0 pr-1 pl-4" data-no-row-click>
+            <input type="checkbox" name="ids" value="{{ e.pk }}" form="bulk-form" class="size-4 accent-stone-900" aria-label="Select entry {{ e.pk }}" data-check-row>
+          </td>
+          {% for c in values %}
+          <td class="h-12 max-w-[20rem] truncate border-b border-stone-100 px-3 {% if forloop.first %}font-medium text-stone-900{% endif %} {% if c.kind == 'number' %}text-right{% endif %}">
+            {% if forloop.first and c.kind == "text" or forloop.first and c.kind == "email" or forloop.first and c.kind == "number" %}<a href="{% url 'siteadmin:entry_view' obj.pk e.pk %}" class="hover:text-indigo-700 focus-visible:underline">{{ c.text|truncatechars:80 }}</a>{% else %}{% include "sites/admin/forms/_cell.html" %}{% endif %}
+          </td>
+          {% endfor %}
+          {% if obj.public_entries %}
+          <td class="border-b border-stone-100 px-3" data-no-row-click>
+            <form method="post" action="{% url 'siteadmin:entry_action' obj.pk e.pk 'publish' %}">{% csrf_token %}<input type="hidden" name="next" value="{{ request.get_full_path }}">
+              <button type="submit" role="switch" aria-checked="{{ e.is_published|yesno:'true,false' }}" class="flex items-center" aria-label="{% if e.is_published %}Hide{% else %}Publish{% endif %} entry {{ e.pk }}">
+                <span class="relative h-5 w-9 rounded-full transition {% if e.is_published %}bg-emerald-500{% else %}bg-stone-300{% endif %}"><span class="absolute top-0.5 size-4 rounded-full bg-white shadow transition-all {% if e.is_published %}left-[18px]{% else %}left-0.5{% endif %}"></span></span>
+              </button>
+            </form>
+          </td>
+          {% endif %}
+          <td class="sticky right-0 border-b border-stone-100 bg-white py-0 pr-3 pl-2 whitespace-nowrap transition-colors group-hover/row:bg-stone-50 group-data-[selected]/row:bg-indigo-50" data-no-row-click>
+            <div class="flex items-center justify-end gap-0.5 transition [@media(hover:hover)]:opacity-40 [@media(hover:hover)]:group-hover/row:opacity-100">
+              <a href="{% url 'siteadmin:entry_view' obj.pk e.pk %}" class="grid size-8 place-items-center rounded-md text-stone-500 hover:bg-stone-200/60 hover:text-stone-900" title="View" aria-label="View entry {{ e.pk }}"><svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></a>
+              <a href="{% url 'siteadmin:entry_edit' obj.pk e.pk %}?next={{ request.get_full_path|urlencode }}" class="grid size-8 place-items-center rounded-md text-stone-500 hover:bg-stone-200/60 hover:text-indigo-700" title="Edit" aria-label="Edit entry {{ e.pk }}"><svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg></a>
+              <form method="post" action="{% url 'siteadmin:entry_action' obj.pk e.pk 'delete' %}" data-confirm="Delete this entry? This can't be undone.">{% csrf_token %}<input type="hidden" name="next" value="{{ request.get_full_path }}"><button class="grid size-8 place-items-center rounded-md text-stone-500 hover:bg-red-50 hover:text-red-600" title="Delete" aria-label="Delete entry {{ e.pk }}"><svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3"/></svg></button></form>
+            </div>
+          </td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="99" class="px-6 py-16 text-center">
+          <span class="mx-auto grid size-12 place-items-center rounded-2xl bg-stone-100 text-stone-400">{% if filtered %}<svg class="size-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>{% else %}{% include "sites/admin/_icon.html" with name="data" %}{% endif %}</span>
+          <p class="mt-3 font-semibold text-stone-900">{% if filtered %}No entries match{% else %}No entries yet{% endif %}</p>
+          <p class="mx-auto mt-1 max-w-sm text-sm text-stone-500">{% if filtered %}Try another search or <a class="font-medium text-indigo-600 hover:underline" href="{% url 'siteadmin:entries' obj.pk %}">clear the filters</a>.{% else %}Add the first one with <strong>Add entry</strong>.{% endif %}{% if not filtered and obj.accept_submissions %} Entries sent from your website appear here too.{% endif %}</p>
+          {% if not filtered %}<a href="{% url 'siteadmin:entry_new' obj.pk %}" class="btn-primary mt-5">Add entry</a>{% endif %}
+        </td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  <!-- footer -->
+  {% if page.paginator.count %}
+  <div class="flex flex-wrap items-center gap-x-5 gap-y-3 border-t border-stone-200 bg-stone-50/60 px-4 py-2.5 text-[13px]">
+    <form method="get" class="flex items-center gap-2 text-stone-500" data-autosubmit>
+      {% for k, vals in request.GET.lists %}{% if k != "per" and k != "page" %}{% for v in vals %}<input type="hidden" name="{{ k }}" value="{{ v }}">{% endfor %}{% endif %}{% endfor %}
+      <label for="per-page">Rows per page</label>
+      <select id="per-page" name="per" class="h-8 rounded-md border border-stone-300 bg-white pr-7 pl-2 text-[13px] text-stone-900" data-filter>
+        {% for n in page_sizes %}<option value="{{ n }}" {% if n == per %}selected{% endif %}>{{ n }}</option>{% endfor %}
+      </select>
+      <noscript><button class="btn-ghost py-1 text-[13px]">Go</button></noscript>
+    </form>
+    <span class="text-stone-500 tabular-nums"><strong class="font-semibold text-stone-800">{{ page.start_index }}–{{ page.end_index }}</strong> of <strong class="font-semibold text-stone-800">{{ page.paginator.count }}</strong></span>
+    {% if page.has_other_pages %}
+    <nav class="ml-auto flex items-center gap-1" aria-label="Pages">
+      {% with q=keep|default:"" %}
+      {% if page.has_previous %}<a class="pg" href="?{% if q %}{{ q }}&amp;{% endif %}page=1" aria-label="First page" title="First page">«</a><a class="pg" href="?{% if q %}{{ q }}&amp;{% endif %}page={{ page.previous_page_number }}" aria-label="Previous page" title="Previous page">‹</a>
+      {% else %}<span class="pg pointer-events-none opacity-40">«</span><span class="pg pointer-events-none opacity-40">‹</span>{% endif %}
+      {% for n in page_range %}
+        {% if n == ellipsis %}<span class="hidden px-1 text-stone-400 sm:inline">…</span>
+        {% elif n == page.number %}<span class="pg bg-stone-900 text-white ring-stone-900 hover:bg-stone-900" aria-current="page">{{ n }}</span>
+        {% else %}<a class="pg hidden sm:inline-grid" href="?{% if q %}{{ q }}&amp;{% endif %}page={{ n }}">{{ n }}</a>{% endif %}
+      {% endfor %}
+      {% if page.has_next %}<a class="pg" href="?{% if q %}{{ q }}&amp;{% endif %}page={{ page.next_page_number }}" aria-label="Next page" title="Next page">›</a><a class="pg" href="?{% if q %}{{ q }}&amp;{% endif %}page={{ page.paginator.num_pages }}" aria-label="Last page" title="Last page">»</a>
+      {% else %}<span class="pg pointer-events-none opacity-40">›</span><span class="pg pointer-events-none opacity-40">»</span>{% endif %}
+      {% endwith %}
+    </nav>
+    {% endif %}
+  </div>
+  {% endif %}
+</section>
+
+<!-- floating bar for selected rows -->
+<div class="pointer-events-none fixed inset-x-0 bottom-5 z-40 flex justify-center px-4 lg:pl-64" data-bulk-bar hidden>
+  <div class="pointer-events-auto flex flex-wrap items-center gap-1 rounded-2xl bg-stone-900 p-1.5 pl-4 text-sm text-white shadow-2xl ring-1 ring-black/10">
+    <span class="mr-2 font-semibold tabular-nums" data-bulk-count></span>
+    {% if obj.public_entries %}<button type="submit" form="bulk-form" name="action" value="publish" class="rounded-lg px-3 py-1.5 font-medium hover:bg-white/10">Make public</button><button type="submit" form="bulk-form" name="action" value="hide" class="rounded-lg px-3 py-1.5 font-medium hover:bg-white/10">Hide</button>{% endif %}
+    <button type="submit" form="bulk-form" name="action" value="delete" class="rounded-lg px-3 py-1.5 font-medium text-red-300 hover:bg-red-500/20 hover:text-red-200">Delete</button>
+    <button type="button" class="ml-1 grid size-8 place-items-center rounded-lg text-stone-400 hover:bg-white/10 hover:text-white" aria-label="Clear selection" data-bulk-clear>✕</button>
+  </div>
+</div>
+{% endblock %}

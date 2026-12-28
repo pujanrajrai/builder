@@ -1,0 +1,137 @@
+{% extends "portal/layout.html" %}
+{% block title %}{% if mode == "edit" %}Edit {{ tenant.name }}{% else %}New site{% endif %} · Builder admin{% endblock %}
+{% block crumbs %}
+<a href="{% url 'portal:site_list' %}" class="crumb">Sites</a><span class="crumb-sep">/</span>
+{% if mode == "edit" %}<a href="{% url 'portal:site_detail' tenant.pk %}" class="crumb">{{ tenant.name }}</a><span class="crumb-sep">/</span><h1 class="page-title">Edit</h1>
+{% else %}<h1 class="page-title">New site</h1>{% endif %}
+{% endblock %}
+{% block content %}
+{% with sf=site_form cf=client_form %}
+<form method="post" class="form-page" novalidate data-site-form>
+  {% csrf_token %}
+  {% if site_form.errors or client_form.errors or contact_formset.total_error_count or domain_formset.total_error_count or plan_form.errors or owner_form.errors %}
+    <div class="alert alert-error">Please fix the highlighted fields below.</div>
+  {% endif %}
+
+  <!-- 1. Site -->
+  <section class="fsec">
+    <header class="fsec-head"><span class="fsec-num">1</span><h2>Site</h2></header>
+    <div class="fsec-body grid-fields">
+      {% include "portal/_field.html" with field=sf.name %}
+      <div class="fld span-2{% if sf.subdomain.errors %} has-error{% endif %}">
+        <label for="{{ sf.subdomain.id_for_label }}">Subdomain</label>
+        <div class="input-group">{{ sf.subdomain }}<span class="addon">.{{ PLATFORM_DOMAIN }}</span></div>
+        <p class="hint">{{ sf.subdomain.help_text }} {% if mode == "create" %}Can't be reused by another site.{% endif %}</p>
+        <p class="sub-preview" data-subdomain-preview data-origin="{{ site_origin }}"></p>
+        {% for e in sf.subdomain.errors %}<p class="err">{{ e }}</p>{% endfor %}
+      </div>
+    </div>
+  </section>
+
+  <!-- 2. Domains -->
+  <section class="fsec">
+    <header class="fsec-head"><span class="fsec-num">2</span><h2>Custom domains</h2></header>
+    <div class="fsec-body">
+      {{ domain_formset.management_form }}
+      {% for e in domain_formset.non_form_errors %}<p class="err">{{ e }}</p>{% endfor %}
+      <div class="rows" data-formset="domains">
+        {% for f in domain_formset %}
+        <div class="row-line{% if f.DELETE.value %} is-deleted{% endif %}" data-row>
+          <div class="fld grow{% if f.domain.errors %} has-error{% endif %}">{{ f.domain }}{% for e in f.domain.errors %}<p class="err">{{ e }}</p>{% endfor %}</div>
+          <span class="hidden">{{ f.DELETE }}</span>
+          <button type="button" class="icon-btn" data-remove-row aria-label="Remove domain">{% include "portal/_icon.html" with name="x" %}</button>
+        </div>
+        {% endfor %}
+      </div>
+      <p class="empty-inline" data-empty-for="domains">Optional. Without one, the site is served on its subdomain only.</p>
+      <template id="domains-template">
+        <div class="row-line" data-row>
+          <div class="fld grow">{{ domain_formset.empty_form.domain }}</div>
+          <span class="hidden">{{ domain_formset.empty_form.DELETE }}</span>
+          <button type="button" class="icon-btn" data-remove-row aria-label="Remove domain">{% include "portal/_icon.html" with name="x" %}</button>
+        </div>
+      </template>
+      <div class="row-actions"><button type="button" class="btn btn-ghost btn-sm" data-add-row="domains">{% include "portal/_icon.html" with name="plus" %}Add domain</button><span class="hint">Point each domain's DNS to the platform before it goes live.</span></div>
+    </div>
+  </section>
+
+  <!-- 3. Client -->
+  <section class="fsec">
+    <header class="fsec-head"><span class="fsec-num">3</span><h2>Client</h2></header>
+    <div class="fsec-body grid-fields">
+      {% include "portal/_field.html" with field=cf.name %}
+      {% include "portal/_field.html" with field=cf.email %}
+      {% include "portal/_field.html" with field=cf.phone %}
+      {% include "portal/_field.html" with field=cf.address full=1 %}
+      {% include "portal/_field.html" with field=cf.notes full=1 %}
+    </div>
+  </section>
+
+  <!-- 4. Contact people -->
+  <section class="fsec">
+    <header class="fsec-head"><span class="fsec-num">4</span><h2>Contact people</h2></header>
+    <div class="fsec-body">
+      {{ contact_formset.management_form }}
+      {% for e in contact_formset.non_form_errors %}<div class="alert alert-error">{{ e }}</div>{% endfor %}
+      <div class="rows" data-formset="contacts" data-min="1">
+        {% for f in contact_formset %}
+        <div class="contact-row{% if f.DELETE.value %} is-deleted{% endif %}" data-row>
+          {% include "portal/_field.html" with field=f.name %}
+          {% include "portal/_field.html" with field=f.phone %}
+          {% include "portal/_field.html" with field=f.position %}
+          <span class="hidden">{{ f.DELETE }}</span>
+          <button type="button" class="icon-btn" data-remove-row aria-label="Remove contact">{% include "portal/_icon.html" with name="x" %}</button>
+        </div>
+        {% endfor %}
+      </div>
+      <template id="contacts-template">
+        <div class="contact-row" data-row>
+          {% include "portal/_field.html" with field=contact_formset.empty_form.name %}
+          {% include "portal/_field.html" with field=contact_formset.empty_form.phone %}
+          {% include "portal/_field.html" with field=contact_formset.empty_form.position %}
+          <span class="hidden">{{ contact_formset.empty_form.DELETE }}</span>
+          <button type="button" class="icon-btn" data-remove-row aria-label="Remove contact">{% include "portal/_icon.html" with name="x" %}</button>
+        </div>
+      </template>
+      <button type="button" class="btn btn-ghost btn-sm" data-add-row="contacts">{% include "portal/_icon.html" with name="plus" %}Add another contact</button>
+    </div>
+  </section>
+
+  {% if mode == "create" %}
+  <!-- 5. Plan -->
+  <section class="fsec">
+    <header class="fsec-head"><span class="fsec-num">5</span><h2>Plan</h2></header>
+    <div class="fsec-body">
+      <div class="grid-fields">
+        {% include "portal/_field.html" with field=plan_form.plan %}
+        {% include "portal/_field.html" with field=plan_form.starts_on %}
+      </div>
+      <div class="plan-summary" data-plan-summary hidden></div>
+      {% if not plans_data %}<div class="alert alert-warn">No active plans yet. <a href="{% url 'portal:plan_create' %}" class="link">Create a plan</a> first.</div>{% endif %}
+    </div>
+  </section>
+
+  <!-- 6. Owner login -->
+  <section class="fsec">
+    <header class="fsec-head"><span class="fsec-num">6</span><h2>Owner login</h2></header>
+    <div class="fsec-body grid-fields">
+      {% include "portal/_field.html" with field=owner_form.email %}
+      {% include "portal/_field.html" with field=owner_form.full_name %}
+      <div class="fld{% if owner_form.password.errors %} has-error{% endif %}">
+        <label for="{{ owner_form.password.id_for_label }}">Password</label>
+        <div class="input-group">{{ owner_form.password }}<button type="button" class="addon-btn" data-generate-password>{% include "portal/_icon.html" with name="key" %}Generate</button><button type="button" class="addon-btn" data-copy-password>Copy</button></div>
+        <p class="hint">{{ owner_form.password.help_text }}</p>
+        {% for e in owner_form.password.errors %}<p class="err">{{ e }}</p>{% endfor %}
+      </div>
+    </div>
+  </section>
+  {% endif %}
+
+  <div class="form-actions">
+    <a href="{% if mode == 'edit' %}{% url 'portal:site_detail' tenant.pk %}{% else %}{% url 'portal:site_list' %}{% endif %}" class="btn btn-ghost">Cancel</a>
+    <button type="submit" class="btn btn-primary">{% if mode == "edit" %}Save changes{% else %}Create site{% endif %}</button>
+  </div>
+</form>
+{% endwith %}
+{{ plans_data|json_script:"plans-data" }}
+{% endblock %}

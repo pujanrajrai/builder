@@ -1,0 +1,55 @@
+{% extends "portal/layout.html" %}
+{% load humanize %}
+{% block title %}Overview · Builder admin{% endblock %}
+{% block crumbs %}<h1 class="page-title">Overview</h1>{% endblock %}
+{% block navbar_actions %}<a href="{% url 'portal:site_create' %}" class="btn btn-primary btn-sm">{% include "portal/_icon.html" with name="plus" %}New site</a>{% endblock %}
+{% block content %}
+<section class="kpis">
+  <a class="kpi" href="{% url 'portal:site_list' %}"><span class="kpi-label">Total sites</span><span class="kpi-value">{{ total_sites|intcomma }}</span><span class="kpi-sub">{{ active_sites }} serving</span></a>
+  <a class="kpi" href="{% url 'portal:site_list' %}?status=expiring"><span class="kpi-label">Expiring in 7 days</span><span class="kpi-value{% if expiring_sites %} warn{% endif %}">{{ expiring_sites }}</span><span class="kpi-sub">renew before they go offline</span></a>
+  <a class="kpi" href="{% url 'portal:site_list' %}?status=expired"><span class="kpi-label">Offline</span><span class="kpi-value{% if down_sites %} bad{% endif %}">{{ down_sites }}</span><span class="kpi-sub">expired, suspended or no plan</span></a>
+  <div class="kpi"><span class="kpi-label">Sales this month</span><span class="kpi-value">{{ CURRENCY }} {{ revenue_month|floatformat:0|intcomma }}</span><span class="kpi-sub">{{ active_plans }} active plan{{ active_plans|pluralize }}</span></div>
+</section>
+
+<div class="grid-2">
+  <section class="card">
+    <header class="card-head"><h2>Expiring soon</h2><a href="{% url 'portal:site_list' %}?status=expiring" class="link">View all</a></header>
+    {% if expiring_list %}
+    <table class="table">
+      <thead><tr><th>Site</th><th>Plan</th><th class="num">Expires</th></tr></thead>
+      <tbody>{% for t in expiring_list %}
+        <tr class="row-link" data-href="{% url 'portal:site_detail' t.pk %}">
+          <td><a href="{% url 'portal:site_detail' t.pk %}" class="strong">{{ t.name }}</a><span class="muted block">{{ t.client.name|default:"—" }}</span></td>
+          <td>{{ t.plan.name|default:"—" }}</td>
+          <td class="num"><span class="{% if t.days_left <= 3 %}text-bad{% else %}text-warn{% endif %}">{{ t.days_left }} day{{ t.days_left|pluralize }}</span><span class="muted block">{{ t.expires_on|date:"M j" }}</span></td>
+        </tr>{% endfor %}
+      </tbody>
+    </table>
+    {% else %}<div class="empty-sm">Nothing expiring in the next 14 days.</div>{% endif %}
+  </section>
+
+  <section class="card">
+    <header class="card-head"><h2>Recently added</h2><a href="{% url 'portal:site_list' %}" class="link">All sites</a></header>
+    {% if recent_sites %}
+    <table class="table">
+      <thead><tr><th>Site</th><th>Status</th><th class="num">Added</th></tr></thead>
+      <tbody>{% for t in recent_sites %}
+        <tr class="row-link" data-href="{% url 'portal:site_detail' t.pk %}">
+          <td><a href="{% url 'portal:site_detail' t.pk %}" class="strong">{{ t.name }}</a><span class="muted block">{% for d in t.domains.all %}{% if d.kind == "subdomain" %}{{ d.domain }}{% endif %}{% endfor %}</span></td>
+          <td>{% include "portal/_status.html" %}</td>
+          <td class="num muted">{{ t.created_on|naturalday:"M j" }}</td>
+        </tr>{% endfor %}
+      </tbody>
+    </table>
+    {% else %}
+    <div class="empty"><p>No sites yet.</p><a class="btn btn-primary btn-sm" href="{% url 'portal:site_create' %}">Register the first site</a></div>
+    {% endif %}
+  </section>
+</div>
+
+<section class="card card-inline">
+  <div>{% include "portal/_icon.html" with name="security" %}</div>
+  <div class="grow"><strong>Sign-in security</strong><span class="muted block">{{ failures_24h }} failed sign-in{{ failures_24h|pluralize }} in the last 24 hours · {{ blocked_ips }} IP{{ blocked_ips|pluralize }} blocked</span></div>
+  <a href="{% url 'portal:security' %}" class="btn btn-ghost btn-sm">Review</a>
+</section>
+{% endblock %}

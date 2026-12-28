@@ -1,0 +1,10 @@
+<a href="{% if dev_mode %}{% url 'siteadmin:pages' %}{% else %}{{ site_url|default:'/' }}{% endif %}" class="card block p-5 transition hover:shadow-md {{ cls }}">
+  <p class="text-sm font-medium text-stone-500">{{ w.title|default:"Pages" }}</p>
+  <p class="mt-2 text-3xl font-semibold tracking-tight tabular-nums">{{ c.live }} <span class="text-base font-medium text-stone-500">live</span></p>
+  <div class="mt-3 flex flex-wrap gap-1.5 text-xs font-semibold">
+    {% if c.changes %}<span class="rounded-full bg-amber-50 px-2 py-0.5 text-amber-700">{{ c.changes }} to publish</span>{% endif %}
+    {% if c.hidden %}<span class="rounded-full bg-stone-100 px-2 py-0.5 text-stone-600">{{ c.hidden }} hidden</span>{% endif %}
+    {% if c.drafts %}<span class="rounded-full bg-sky-50 px-2 py-0.5 text-sky-700">{{ c.drafts }} draft{{ c.drafts|pluralize }}</span>{% endif %}
+    {% if not c.changes and not c.hidden and not c.drafts %}<span class="rounded-full bg-emerald-50 px-2 py-0.5 text-emerald-700">All up to date</span>{% endif %}
+  </div>
+</a>

@@ -1,0 +1,14 @@
+{% load static %}<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Builder{% endblock %}</title>
+  <meta name="description" content="{% block description %}Build a professional website without writing code.{% endblock %}">
+  <link rel="stylesheet" href="{% static 'css/site.css' %}">
+  {% block extra_head %}{% endblock %}
+</head>
+<body class="{% block body_class %}{% endblock %}" data-currency="{{ CURRENCY }}">
+{% block body %}{% endblock %}
+</body>
+</html>

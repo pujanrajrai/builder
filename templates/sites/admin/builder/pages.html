@@ -1,0 +1,138 @@
+{% extends "sites/admin/layout.html" %}
+{% load static %}
+{% block title %}Pages · {{ site_name }}{% endblock %}
+{% block page_title %}Pages{% endblock %}
+{% block topbar_actions %}
+<a href="{% url 'siteadmin:page_trash' %}" class="btn-ghost py-2" title="Deleted pages: restore them from here">
+  <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14"/></svg><span class="hidden sm:inline">Trash</span>{% if trash_count %} <span class="rounded-full bg-stone-200 px-1.5 text-xs font-semibold text-stone-700">{{ trash_count }}</span>{% endif %}</a>
+<a href="{% url 'siteadmin:page_new' %}" class="btn-primary py-2">
+  <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>New page</a>
+{% endblock %}
+{% block content %}
+{% with cs=settings_obj.coming_soon %}
+
+<!-- ============ Your site: which front door visitors get ============ -->
+<section class="card mb-6 overflow-hidden">
+  <div class="flex flex-wrap items-center gap-4 px-5 py-4 sm:px-6">
+    <span class="relative grid size-11 shrink-0 place-items-center rounded-xl {% if cs %}bg-amber-50 text-amber-600{% else %}bg-emerald-50 text-emerald-600{% endif %}">
+      {% include "sites/admin/_icon.html" with name="globe" %}
+      <span class="absolute -top-0.5 -right-0.5 size-3 rounded-full border-2 border-white {% if cs %}bg-amber-400{% else %}bg-emerald-500{% endif %}"></span>
+    </span>
+    <div class="min-w-0 flex-1">
+      <h2 class="font-semibold">{% if cs %}Visitors see your Coming soon page{% else %}Your website is live{% endif %}</h2>
+      <p class="mt-0.5 truncate text-sm text-stone-500">
+        {% if site_url %}<a href="{{ site_url }}" target="_blank" rel="noopener" class="font-medium text-indigo-600 hover:underline">{{ site_url|cut:"https://"|cut:"http://" }}</a> · {% endif %}{% if cs %}every address shows one page while you build{% else %}your home page and every published page are open to visitors{% endif %}
+      </p>
+    </div>
+    <form method="post" action="{% url 'siteadmin:site_mode' %}" class="flex rounded-xl bg-stone-100 p-1 text-sm font-semibold" aria-label="What visitors see">
+      {% csrf_token %}
+      <button type="submit" name="live" value="home" aria-pressed="{{ cs|yesno:'false,true' }}" class="rounded-lg px-3.5 py-1.5 transition {% if not cs %}bg-white text-stone-900 shadow-sm{% else %}text-stone-500 hover:text-stone-800{% endif %}" {% if not cs %}disabled{% else %}data-confirm-click="Make your website live? Visitors will see your Home page and every published page."{% endif %}>Website</button>
+      <button type="submit" name="live" value="coming_soon" aria-pressed="{{ cs|yesno:'true,false' }}" class="rounded-lg px-3.5 py-1.5 transition {% if cs %}bg-white text-stone-900 shadow-sm{% else %}text-stone-500 hover:text-stone-800{% endif %}" {% if cs %}disabled{% else %}data-confirm-click="Show the Coming soon page instead? Visitors won't be able to open any other page."{% endif %}>Coming soon</button>
+    </form>
+  </div>
+  <div class="grid border-t border-stone-100 sm:grid-cols-2 sm:divide-x sm:divide-stone-100">
+    {% include "sites/admin/builder/_system_row.html" with p=home label="Home page" where="/" on=cs|yesno:",1" icon="home" %}
+    {% include "sites/admin/builder/_system_row.html" with p=coming label="Coming soon page" where="every address, when on" on=cs|yesno:"1," icon="clock" %}
+  </div>
+</section>
+
+<!-- ============ All other pages ============ -->
+<section class="card overflow-hidden" data-pages>
+  <div class="flex flex-wrap items-center gap-3 border-b border-stone-200 px-4 py-3 sm:px-5">
+    <label class="relative min-w-0 flex-1 sm:max-w-xs">
+      <span class="sr-only">Search pages</span>
+      <svg class="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-stone-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+      <input type="search" class="input py-2 pr-10 pl-9 text-sm" placeholder="Search by name or address" autocomplete="off" data-page-search>
+      <kbd class="pointer-events-none absolute top-1/2 right-2.5 hidden -translate-y-1/2 rounded border border-stone-200 bg-stone-50 px-1.5 font-mono text-[11px] text-stone-400 sm:block">/</kbd>
+    </label>
+    <div class="flex flex-wrap gap-1.5 text-[13px] font-semibold" role="group" aria-label="Filter">
+      {% include "sites/admin/builder/_chip.html" with key="" label="All" n=rows|length on=True %}
+      {% include "sites/admin/builder/_chip.html" with key="live" label="Live" n=counts.live %}
+      {% if counts.changes %}{% include "sites/admin/builder/_chip.html" with key="changes" label="Changes to publish" n=counts.changes %}{% endif %}
+      {% if counts.hidden %}{% include "sites/admin/builder/_chip.html" with key="hidden" label="Hidden" n=counts.hidden %}{% endif %}
+      {% if counts.draft %}{% include "sites/admin/builder/_chip.html" with key="draft" label="Drafts" n=counts.draft %}{% endif %}
+    </div>
+    {% if cs %}<span class="ml-auto rounded-full bg-amber-50 px-2.5 py-1 text-xs font-semibold text-amber-700 ring-1 ring-amber-200">Hidden from visitors while Coming soon is on</span>{% endif %}
+  </div>
+
+  {% if rows %}
+  <div class="hidden grid-cols-[minmax(0,1fr)_10rem_5rem_7.5rem] items-center gap-4 border-b border-stone-100 bg-stone-50/70 px-5 py-2 text-[11px] font-semibold tracking-wider text-stone-500 uppercase md:grid">
+    <span class="pl-7">Page</span><span>Status</span><span>On site</span><span class="text-right">Actions</span>
+  </div>
+  <ul class="divide-y divide-stone-100" data-page-list>
+    {% for r in rows %}{% with p=r.p %}
+    <li class="group/row relative grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 px-4 py-3 transition hover:bg-stone-50/80 sm:px-5 md:grid-cols-[minmax(0,1fr)_10rem_5rem_7.5rem]"
+        data-row data-status="{{ r.status }}" data-path="{{ p.path }}" data-parent="{{ r.parent }}" data-search="{{ r.name|lower }} {{ p.path }} {{ p.title|lower }}">
+      <div class="flex min-w-0 items-center gap-3 {% if r.depth %}pl-9{% endif %}">
+        {% if r.depth %}<span class="absolute top-0 bottom-0 left-[1.85rem] w-px bg-stone-200 sm:left-[2.1rem]" aria-hidden="true"></span>{% endif %}
+        {% if r.children %}
+        <button type="button" class="-ml-1 grid size-6 shrink-0 place-items-center rounded-md text-stone-400 hover:bg-stone-200/70 hover:text-stone-700" data-toggle-children="{{ p.path }}" aria-expanded="true" aria-label="Show or hide the {{ r.children }} pages under {{ p.path }}">
+          <svg class="size-4 transition-transform" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
+        </button>
+        {% elif not r.depth %}<span class="-ml-1 size-6 shrink-0" aria-hidden="true"></span>{% endif %}
+        <span class="grid size-9 shrink-0 place-items-center rounded-lg ring-1 {% if r.kind == 'entries' %}bg-indigo-50 text-indigo-600 ring-indigo-100{% elif r.kind == 'notfound' %}bg-rose-50 text-rose-500 ring-rose-100{% else %}bg-white text-stone-500 ring-stone-200{% endif %}">
+          {% if r.kind == "entries" %}<svg class="size-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 9h10M7 13h10M7 17h6"/></svg>
+          {% elif r.kind == "notfound" %}<svg class="size-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5h.01M14.5 9.5h.01M8.5 15.5s1.3-1.5 3.5-1.5 3.5 1.5 3.5 1.5"/></svg>
+          {% else %}<svg class="size-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6"/></svg>{% endif %}
+        </span>
+        <a href="{% url 'siteadmin:page_edit' p.pk %}" class="min-w-0 flex-1" title="{{ p.title }}">
+          <span class="flex min-w-0 items-center gap-2">
+            <span class="truncate font-medium text-stone-900 group-hover/row:text-indigo-700">{{ r.name }}</span>
+            {% if r.kind == "entries" %}<span class="hidden shrink-0 rounded-md bg-indigo-50 px-1.5 py-0.5 text-[11px] font-semibold text-indigo-700 lg:inline">{% if p.source_form %}One per entry of {{ p.source_form.name }}{% else %}Template{% endif %}</span>{% endif %}
+            {% if r.kind == "notfound" %}<span class="hidden shrink-0 rounded-md bg-rose-50 px-1.5 py-0.5 text-[11px] font-semibold text-rose-700 lg:inline">Shown for missing pages</span>{% endif %}
+            {% if r.children %}<span class="hidden shrink-0 text-xs text-stone-400 sm:inline">{{ r.children }} page{{ r.children|pluralize }}</span>{% endif %}
+          </span>
+          <span class="mt-0.5 flex min-w-0 items-center gap-2 text-xs text-stone-500">
+            <span class="truncate font-mono">{{ p.path }}</span><span class="text-stone-300">·</span><span class="shrink-0">edited {{ r.ago }}</span>
+          </span>
+        </a>
+      </div>
+
+      <div class="hidden md:block">{% include "sites/admin/builder/_status.html" with status=r.status %}</div>
+
+      <form method="post" action="{% url 'siteadmin:page_toggle' p.pk %}" class="hidden md:block">
+        {% csrf_token %}
+        <button type="submit" role="switch" aria-checked="{{ p.is_published|yesno:'true,false' }}" aria-label="{% if p.is_published %}Hide{% else %}Publish{% endif %} {{ r.name }}" title="{% if p.is_published %}On the site. Click to hide it.{% elif p.ever_published %}Hidden. Click to put it back on the site.{% else %}Not published yet. Click to publish it.{% endif %}" class="relative block h-6 w-11 rounded-full transition {% if p.is_published %}bg-emerald-500 hover:bg-emerald-600{% else %}bg-stone-300 hover:bg-stone-400{% endif %}" {% if not p.ever_published %}data-confirm-click="Publish “{{ r.name }}”? Visitors can open {{ p.path }} right away."{% endif %}>
+          <span class="absolute top-0.5 size-5 rounded-full bg-white shadow transition-all {% if p.is_published %}left-[22px]{% else %}left-0.5{% endif %}"></span>
+        </button>
+      </form>
+
+      <div class="flex items-center justify-end gap-1">
+        <span class="mr-1 md:hidden">{% include "sites/admin/builder/_status.html" with status=r.status dot=True %}</span>
+        <a href="{% url 'siteadmin:page_edit' p.pk %}" class="rounded-lg px-2.5 py-1.5 text-[13px] font-semibold text-stone-700 ring-1 ring-stone-200 transition hover:bg-white hover:text-indigo-700 hover:ring-indigo-200">Edit</a>
+        <details class="relative" data-menu>
+          <summary class="grid size-8 cursor-pointer list-none place-items-center rounded-lg text-stone-500 hover:bg-stone-200/60 hover:text-stone-800 [&::-webkit-details-marker]:hidden" aria-label="More actions for {{ r.name }}">
+            <svg class="size-[18px]" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg>
+          </summary>
+          <div class="absolute right-0 z-30 mt-1 w-52 overflow-hidden rounded-xl border border-stone-200 bg-white p-1 text-sm shadow-lg" role="menu">
+            <a role="menuitem" href="{% url 'siteadmin:preview' 'page' p.pk %}" class="flex items-center gap-2.5 rounded-lg px-3 py-2 text-stone-700 hover:bg-stone-100"><svg class="size-4 text-stone-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>Preview draft</a>
+            {% if p.is_published and p.ever_published and r.kind == "page" %}<a role="menuitem" href="{{ site_url }}{{ p.path }}" target="_blank" rel="noopener" class="flex items-center gap-2.5 rounded-lg px-3 py-2 text-stone-700 hover:bg-stone-100"><svg class="size-4 text-stone-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4h6v6M10 14 20 4M19 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1h5"/></svg>Open on site</a>{% endif %}
+            <form method="post" action="{% url 'siteadmin:page_duplicate' p.pk %}">{% csrf_token %}<button role="menuitem" class="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left text-stone-700 hover:bg-stone-100"><svg class="size-4 text-stone-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="8" width="13" height="13" rx="2"/><path d="M4 16V5a1 1 0 0 1 1-1h11"/></svg>Duplicate</button></form>
+            <div class="my-1 h-px bg-stone-100"></div>
+            <form method="post" action="{% url 'siteadmin:page_delete' p.pk %}" data-confirm="Move “{{ r.name }}” to the Trash? It goes off your site right away. You can restore it from the Trash.">{% csrf_token %}<button role="menuitem" class="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left text-red-600 hover:bg-red-50"><svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14"/></svg>Move to Trash</button></form>
+          </div>
+        </details>
+      </div>
+    </li>
+    {% endwith %}{% endfor %}
+  </ul>
+  <div class="hidden px-6 py-12 text-center" data-no-match>
+    <p class="font-medium">No pages match</p>
+    <p class="mt-1 text-sm text-stone-500">Try another word, or <button type="button" class="font-semibold text-indigo-600 hover:underline" data-clear>show all pages</button>.</p>
+  </div>
+  <div class="flex items-center justify-between border-t border-stone-100 bg-stone-50/60 px-5 py-2.5 text-xs text-stone-500">
+    <span data-shown>{{ rows|length }} page{{ rows|length|pluralize }}</span>
+    <a href="{% url 'siteadmin:page_trash' %}" class="font-medium hover:text-stone-800">{% if trash_count %}{{ trash_count }} in Trash{% else %}Trash is empty{% endif %}</a>
+  </div>
+  {% else %}
+  <div class="px-6 py-14 text-center">
+    <span class="mx-auto grid size-12 place-items-center rounded-2xl bg-indigo-50 text-indigo-600">{% include "sites/admin/_icon.html" with name="pages" %}</span>
+    <p class="mt-4 font-semibold">No other pages yet</p>
+    <p class="mt-1 text-sm text-stone-500">Add pages like /about-us, /services or /contact.</p>
+    <a href="{% url 'siteadmin:page_new' %}" class="btn-primary mt-5">New page</a>
+  </div>
+  {% endif %}
+</section>
+{% endwith %}
+<script src="{% static 'js/pages.js' %}" defer></script>
+{% endblock %}

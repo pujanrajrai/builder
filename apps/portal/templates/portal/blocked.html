@@ -1,0 +1,7 @@
+{% extends "portal/auth_base.html" %}
+{% block title %}Access blocked · Builder{% endblock %}
+{% block card %}
+<h1>Access temporarily blocked</h1>
+<p class="sub">Too many failed sign-in attempts came from your network. Access will be restored automatically at {{ block.blocked_until|date:"H:i" }}</p>
+<div class="auth-foot"><a href="/">&larr; Back to site</a></div>
+{% endblock %}

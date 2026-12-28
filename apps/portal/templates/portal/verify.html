@@ -1,0 +1,19 @@
+{% extends "portal/auth_base.html" %}
+{% block title %}Enter your code · Builder{% endblock %}
+{% block card %}
+<h1>Check your email</h1>
+<p class="sub">We sent a 6-digit code to <strong>{{ email }}</strong>. It expires in 5 minutes.</p>
+<form method="post" novalidate>
+  {% csrf_token %}
+  <div class="field">
+    <label for="{{ form.code.id_for_label }}">Sign-in code</label>
+    {{ form.code }}
+    {% for e in form.code.errors %}<div class="err">{{ e }}</div>{% endfor %}
+  </div>
+  <button type="submit" class="btn btn-primary btn-block">Verify and sign in</button>
+</form>
+<div class="auth-foot">
+  <a href="{% url 'portal:login' %}">&larr; Start over</a>
+  <form method="post" action="{% url 'portal:resend' %}">{% csrf_token %}<button type="submit" class="btn-link">Resend code</button></form>
+</div>
+{% endblock %}

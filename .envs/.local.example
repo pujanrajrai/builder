@@ -1,0 +1,51 @@
+DJANGO_SETTINGS_MODULE=config.settings.local
+DJANGO_SECRET_KEY=dev-insecure-secret-key
+# Encrypts each site's private secrets (payment keys). Never commit the real one; keep a copy
+# somewhere safe: without it saved secrets can't be read. Rotate: put a new id:key FIRST, keep the old.
+# python -c "import os,base64;print('k1:'+base64.urlsafe_b64encode(os.urandom(32)).decode())"
+SECRETS_KEYS=
+DJANGO_ALLOWED_HOSTS=localhost,.localhost,127.0.0.1
+PLATFORM_DOMAIN=localhost
+
+POSTGRES_DB=builder
+POSTGRES_USER=builder
+POSTGRES_PASSWORD=builder
+POSTGRES_HOST=db
+POSTGRES_PORT=5432
+
+# --- Email server (SMTP) -----------------------------------------------------
+# Used for OTP sign-in codes and all outgoing mail.
+#
+# Default: Mailpit catches everything locally -> http://localhost:8025
+# To deliver to real inboxes, comment the Mailpit lines and fill in a provider:
+#
+#   Gmail:     EMAIL_HOST=smtp.gmail.com     EMAIL_PORT=587 EMAIL_USE_TLS=1
+#              EMAIL_HOST_USER=you@gmail.com EMAIL_HOST_PASSWORD=<16-char App Password>
+#              (Google Account > Security > 2-Step Verification > App passwords;
+#               your normal Gmail password will NOT work)
+#   Brevo:     EMAIL_HOST=smtp-relay.brevo.com   EMAIL_PORT=587 EMAIL_USE_TLS=1
+#   SendGrid:  EMAIL_HOST=smtp.sendgrid.net      EMAIL_PORT=587 EMAIL_USE_TLS=1 EMAIL_HOST_USER=apikey
+#   Amazon SES: EMAIL_HOST=email-smtp.<region>.amazonaws.com EMAIL_PORT=587 EMAIL_USE_TLS=1
+#   Port 465 instead of 587? Use EMAIL_USE_SSL=1 and EMAIL_USE_TLS=0.
+
+# Mailpit (local catcher)
+EMAIL_HOST=mailpit
+EMAIL_PORT=1025
+EMAIL_USE_TLS=0
+EMAIL_USE_SSL=0
+EMAIL_HOST_USER=
+EMAIL_HOST_PASSWORD=
+
+# Real SMTP (uncomment, fill in, and comment out the Mailpit block above)
+# EMAIL_CONNECT_HOST=   # optional: dial this instead of EMAIL_HOST (e.g. when EMAIL_HOST is behind Cloudflare)
+# EMAIL_HOST=smtp.gmail.com
+# EMAIL_PORT=587
+# EMAIL_USE_TLS=1
+# EMAIL_USE_SSL=0
+# EMAIL_HOST_USER=your-address@gmail.com
+# EMAIL_HOST_PASSWORD=your-app-password
+
+DEFAULT_FROM_EMAIL=Builder <no-reply@localhost>
+
+# Algorithm sandbox: scripts/*.sh create .envs/.<env>.sandbox with a random SANDBOX_TOKEN
+# on first run (it is the only setting the sandbox container gets). Keep it out of git.

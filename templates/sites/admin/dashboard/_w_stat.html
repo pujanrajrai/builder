@@ -1,0 +1,7 @@
+<a href="{{ c.link }}" class="card group relative block overflow-hidden p-5 transition hover:shadow-md {{ cls }}">
+  <span class="absolute inset-x-0 top-0 h-1 {% if w.color == 'emerald' %}bg-emerald-500{% elif w.color == 'amber' %}bg-amber-500{% elif w.color == 'rose' %}bg-rose-500{% elif w.color == 'sky' %}bg-sky-500{% elif w.color == 'stone' %}bg-stone-400{% else %}bg-indigo-500{% endif %}"></span>
+  <p class="text-sm font-medium text-stone-500">{{ w.title|default:"Entries" }}</p>
+  <p class="mt-2 flex items-baseline gap-2"><span class="text-3xl font-semibold tracking-tight tabular-nums">{{ c.value }}</span>
+    {% if c.change is not None %}<span class="rounded-full px-1.5 py-0.5 text-xs font-semibold tabular-nums {% if c.change > 0 %}bg-emerald-50 text-emerald-700{% elif c.change < 0 %}bg-rose-50 text-rose-700{% else %}bg-stone-100 text-stone-500{% endif %}" title="Compared with the period before">{% if c.change > 0 %}+{% endif %}{{ c.change }}</span>{% endif %}</p>
+  <p class="mt-1 truncate text-xs text-stone-500">{{ c.caption }}</p>
+</a>

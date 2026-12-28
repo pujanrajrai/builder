@@ -1,0 +1,29 @@
+{% extends "sites/admin/layout.html" %}
+{% block title %}Dashboard · {{ site_name }}{% endblock %}
+{% block page_title %}Dashboard{% endblock %}
+{% block topbar_actions %}{% if dev_mode %}<a href="{% url 'siteadmin:dashboard_design' %}" class="btn-ghost py-2">{% include "sites/admin/_icon.html" with name="components" %}Design dashboard</a>{% endif %}{% endblock %}
+{% block content %}
+{% if not tenant.is_serving %}
+<div class="mb-6 rounded-xl border border-red-200 bg-red-50 px-4 py-3.5 text-sm font-medium text-red-800" role="alert">Your website is offline: visitors see a "temporarily unavailable" page. Contact us to renew it.</div>
+{% elif tenant.status == "expiring" %}
+<div class="mb-6 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3.5 text-sm text-amber-900" role="status"><span class="font-semibold">Your plan renews soon.</span> It ends on {{ tenant.expires_on|date:"F j, Y" }}.</div>
+{% endif %}
+{% if widgets %}
+<div class="grid gap-5 lg:grid-cols-6">
+  {% for w, c in widgets %}
+    {% if w.type == "website" %}{% include "sites/admin/dashboard/_website.html" with cls=w.span %}
+    {% elif w.type == "plan" %}{% include "sites/admin/dashboard/_plan.html" with cls=w.span %}
+    {% elif w.type == "domains" %}{% include "sites/admin/dashboard/_domains.html" with cls=w.span %}
+    {% elif w.type == "start" %}{% if dev_mode %}{% include "sites/admin/dashboard/_start.html" with cls=w.span %}{% endif %}
+    {% else %}{% with "sites/admin/dashboard/_w_"|add:w.type|add:".html" as tpl %}{% include tpl with cls=w.span %}{% endwith %}{% endif %}
+  {% endfor %}
+</div>
+{% else %}
+<div class="card px-6 py-16 text-center">
+  <span class="mx-auto grid size-12 place-items-center rounded-2xl bg-indigo-50 text-indigo-600">{% include "sites/admin/_icon.html" with name="dashboard" %}</span>
+  <p class="mt-4 font-semibold">Your dashboard is empty</p>
+  <p class="mt-1 text-sm text-stone-500">Add numbers, charts, recent entries, links or your own design.</p>
+  {% if dev_mode %}<a href="{% url 'siteadmin:dashboard_design' %}" class="btn-primary mt-5">Design dashboard</a>{% endif %}
+</div>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,317 @@
+{% extends "sites/admin/layout.html" %}
+{% load static %}
+{% block title %}{% if obj %}{% firstof obj.name obj.title %}{% else %}New {% if kind == "dpage" %}dashboard page{% elif kind == "dcomponent" %}dashboard component{% else %}{{ kind }}{% endif %}{% endif %} · {{ site_name }}{% endblock %}
+{% block main_class %}flex w-full flex-1 flex-col px-4 py-5 sm:px-6{% endblock %}
+{% block topbar_left %}
+<div class="flex min-w-0 items-center gap-2 text-sm">
+  <a href="{% if kind == 'page' %}{% url 'siteadmin:pages' %}{% elif kind == 'dpage' %}{% url 'siteadmin:dash_pages' %}{% elif kind == 'dcomponent' %}{% url 'siteadmin:dash_components' %}{% else %}{% url 'siteadmin:components' %}{% endif %}" class="shrink-0 font-medium text-stone-500 hover:text-stone-900">{% if kind == "page" %}Pages{% elif kind == "dpage" %}Dashboard pages{% elif kind == "dcomponent" %}Dashboard components{% else %}Components{% endif %}</a>
+  <span class="text-stone-300">/</span>
+  <span class="truncate text-base font-semibold tracking-tight">{% if obj %}{% firstof obj.name obj.title %}{% else %}New {% if kind == "dpage" %}dashboard page{% elif kind == "dcomponent" %}dashboard component{% else %}{{ kind }}{% endif %}{% endif %}</span>
+</div>
+{% endblock %}
+{% block topbar_actions %}
+{% if obj %}
+  {% if not obj.ever_published %}<span class="hidden rounded-full bg-stone-100 px-2.5 py-1 text-xs font-semibold text-stone-600 md:inline">Not published yet</span>
+  {% elif obj.has_changes %}<span class="hidden rounded-full bg-amber-50 px-2.5 py-1 text-xs font-semibold text-amber-700 ring-1 ring-amber-200 md:inline" title="Visitors see the last published version">Changes not live</span>
+  {% else %}<span class="hidden items-center gap-1.5 rounded-full bg-emerald-50 px-2.5 py-1 text-xs font-semibold text-emerald-700 md:inline-flex"><i class="size-1.5 rounded-full bg-emerald-500"></i>Live, up to date</span>{% endif %}
+  {% if history %}
+  <details class="relative" data-menu>
+    <summary class="btn-ghost cursor-pointer list-none py-2 [&::-webkit-details-marker]:hidden" title="Published versions">
+      <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5M12 7v5l3 2"/></svg><span class="hidden lg:inline">History</span>
+    </summary>
+    <div class="absolute right-0 z-30 mt-2 w-80 overflow-hidden rounded-xl border border-stone-200 bg-white shadow-lg">
+      <p class="border-b border-stone-100 px-4 py-2.5 text-xs text-stone-500">Published versions. Restoring loads one as your draft; nothing goes live until you Publish.</p>
+      <ul class="max-h-80 overflow-auto py-1">
+        {% for r in history %}
+        <li class="flex items-center gap-3 px-4 py-2">
+          <div class="min-w-0 flex-1"><p class="text-sm font-medium">{{ r.created_at|date:"M j, Y · H:i" }}{% if forloop.first %} <span class="ml-1 rounded-full bg-emerald-50 px-1.5 py-0.5 text-[10px] font-semibold text-emerald-700">Live</span>{% endif %}</p><p class="truncate text-xs text-stone-500">{{ r.created_by|default:"—" }}</p></div>
+          <form method="post" action="{% url 'siteadmin:restore' kind obj.pk r.pk %}" data-confirm="Load this version into the editor as a draft? Your unsaved and draft changes will be replaced.">{% csrf_token %}<button class="rounded-md px-2 py-1 text-xs font-semibold text-indigo-600 hover:bg-indigo-50">Restore</button></form>
+        </li>
+        {% endfor %}
+      </ul>
+    </div>
+  </details>
+  {% endif %}
+  {% if kind == "page" and not obj.is_system %}
+  <button type="submit" form="trash-form" class="hidden rounded-md px-2 py-2 text-sm font-semibold text-stone-500 hover:text-red-600 lg:inline">Delete</button>
+  {% endif %}
+  {% if kind == "dpage" %}
+  <a href="{{ obj.get_absolute_url }}{% if not obj.ever_published or obj.has_changes %}?draft=1{% endif %}" class="hidden rounded-md px-2 py-2 text-sm font-semibold text-stone-500 hover:text-stone-900 lg:inline">Open</a>
+  {% endif %}
+  {% if kind == "dpage" or kind == "dcomponent" %}
+  <button type="submit" form="dash-delete-form" class="hidden rounded-md px-2 py-2 text-sm font-semibold text-stone-500 hover:text-red-600 lg:inline">Delete</button>
+  {% endif %}
+  {% if obj.ever_published and obj.has_changes %}
+  <button type="submit" form="discard-form" class="hidden rounded-md px-2 py-2 text-sm font-semibold text-stone-500 hover:text-red-600 lg:inline">Discard changes</button>
+  {% endif %}
+{% endif %}
+<button type="submit" form="editor-form" name="_continue" class="btn-ghost relative py-2" data-save>
+  Save draft
+  <span class="absolute -top-1 -right-1 hidden size-3 rounded-full border-2 border-white bg-amber-400" data-dirty-dot title="Unsaved changes"></span>
+</button>
+<button type="submit" form="editor-form" name="_publish" class="btn py-2 bg-emerald-600 text-white hover:bg-emerald-700" data-publish-btn
+  data-confirm-click="{% if kind == 'dpage' %}Publish now? Your team sees this version right away.{% elif kind == 'dcomponent' %}Publish “{{ obj.name|default:'this component' }}”? Your team sees it {% if usage %}on {{ usage }} dashboard page{{ usage|pluralize }} {% endif %}right away.{% elif kind == 'component' and usage %}Publish “{{ obj.name }}”? It goes live on {{ usage }} place{{ usage|pluralize }} right away.{% else %}Publish now? Visitors will see this version right away.{% endif %}">Publish</button>
+{% endblock %}
+
+{% block content %}
+<form id="editor-form" method="post" class="flex flex-1 flex-col gap-4" novalidate data-editor data-kind="{{ kind }}" data-max-bytes="{{ max_save_bytes }}"{% if preview_url %} data-preview-url="{{ preview_url }}" data-pk="{{ obj.pk|default:'' }}"{% endif %}>
+  {% csrf_token %}
+  {% if form.non_field_errors %}<div class="rounded-xl bg-red-50 px-4 py-3 text-sm font-medium text-red-700">{{ form.non_field_errors|join:" " }}</div>{% endif %}
+
+  <!-- settings -->
+  <section class="card grid gap-4 p-4 {% if kind == 'page' %}md:grid-cols-2{% elif kind == 'dpage' %}md:grid-cols-2 xl:grid-cols-[1fr_1fr_1.2fr_auto]{% else %}md:grid-cols-[1fr_1fr_1.6fr]{% endif %}">
+    {% if kind == "dpage" %}
+      {% include "sites/admin/builder/_input.html" with field=form.title %}
+      <div>
+        <label for="id_path" class="mb-1.5 block text-sm font-medium text-stone-700">Address</label>
+        <div class="flex items-center rounded-lg border border-stone-300 bg-white shadow-xs focus-within:border-indigo-500 focus-within:ring-4 focus-within:ring-indigo-500/15 {% if form.path.errors %}border-red-400{% endif %}">
+          <span class="pl-3 font-mono text-sm text-stone-400">/admin/d</span>
+          <input id="id_path" name="path" value="{{ form.path.value|default:'' }}" placeholder="/shipments" spellcheck="false" class="min-w-0 flex-1 rounded-lg bg-transparent px-1 py-2.5 font-mono text-[15px] outline-none" required>
+        </div>
+        {% for e in form.path.errors %}<p class="mt-1.5 text-xs font-medium text-red-600">{{ e }}</p>{% empty %}<p class="mt-1.5 text-xs text-stone-500">/ is the home: what everyone sees at /admin/ when your dashboard is on.</p>{% endfor %}
+      </div>
+      <div>
+        {% include "sites/admin/seo/_field.html" with field=form.algorithm %}
+        <p class="mt-1 text-xs text-stone-500"><a href="{% url 'siteadmin:algorithm_new' %}" target="_blank" class="font-medium text-indigo-600 hover:underline">+ New algorithm</a></p>
+      </div>
+      <div class="space-y-2">
+        <span class="mb-1.5 block text-sm font-medium text-stone-700">Icon</span>
+        {{ form.icon }}
+        <details class="relative" data-menu data-icon-picker>
+          <summary class="flex h-[42px] cursor-pointer list-none items-center gap-2 rounded-lg border border-stone-300 bg-white px-3 shadow-xs [&::-webkit-details-marker]:hidden"><span data-icon-current class="text-stone-700"></span><span class="text-sm text-stone-600">Change</span></summary>
+          <div class="absolute right-0 z-30 mt-2 w-80 rounded-xl border border-stone-200 bg-white p-2 shadow-xl">
+            <div class="grid max-h-64 grid-cols-8 gap-1 overflow-y-auto" data-icon-grid></div>
+            <label class="mt-2 flex items-center gap-2 border-t border-stone-100 pt-2 text-xs text-stone-500">Or an emoji <input class="input w-20 py-1 text-center text-base" maxlength="8" data-icon-emoji></label>
+          </div>
+        </details>
+        <label class="flex items-center gap-2 text-sm whitespace-nowrap"><input type="checkbox" name="use_layout" class="size-4 accent-indigo-600" {% if form.use_layout.value %}checked{% endif %}> Use the layout</label>
+        <label class="flex items-center gap-2 text-sm whitespace-nowrap" title="{{ form.in_menu.help_text }}"><input type="checkbox" name="in_menu" class="size-4 accent-indigo-600" {% if form.in_menu.value %}checked{% endif %}> In the menu</label>
+      </div>
+    {% elif kind == "page" %}
+      {% include "sites/admin/builder/_input.html" with field=form.title %}
+      {% include "sites/admin/builder/_input.html" with field=form.path mono=True %}
+    {% else %}
+      {% include "sites/admin/builder/_input.html" with field=form.name %}
+      {% include "sites/admin/builder/_input.html" with field=form.slug mono=True %}
+      <div>
+        <span class="mb-1.5 block text-sm font-medium text-stone-700">Insert it into a page with</span>
+        <div class="flex h-[46px] items-center gap-2 rounded-lg bg-stone-50 px-3 ring-1 ring-stone-200">
+          <code class="min-w-0 flex-1 truncate font-mono text-xs text-stone-700" data-tag-preview>&lt;x-component name="{{ form.slug.value|default:'…' }}"&gt;&lt;/x-component&gt;</code>
+          <button type="button" class="shrink-0 rounded-md px-2 py-1 text-xs font-semibold text-indigo-600 hover:bg-white" data-copy-tag>Copy</button>
+        </div>
+        {% if obj %}<p class="mt-1.5 text-xs text-stone-500">Used in {{ usage }} place{{ usage|pluralize }}.</p>{% endif %}
+      </div>
+    {% endif %}
+  </section>
+
+  {% if kind == "dpage" or kind == "dcomponent" %}
+  <details class="card group" data-dash-help>
+    <summary class="flex cursor-pointer list-none items-center gap-3 px-4 py-3 [&::-webkit-details-marker]:hidden">
+      {% include "sites/admin/_icon.html" with name="code" %}
+      <span class="font-semibold">What your code can use</span>
+      <span class="min-w-0 flex-1 truncate text-xs text-stone-500">{% templatetag openvariable %} user.name {% templatetag closevariable %}, &lt;x-for&gt;, &lt;x-if&gt;, &lt;x-icon&gt;, window.admin… filled in on the server, run sealed</span>
+      <svg class="size-4 text-stone-400 transition group-open:rotate-180" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
+    </summary>
+    <div class="grid gap-5 border-t border-stone-100 p-4 text-sm lg:grid-cols-3">
+      <div>
+        <h3 class="font-semibold">In the HTML</h3>
+        <ul class="mt-2 space-y-1.5 font-mono text-[12px] text-stone-700">
+          <li>{% templatetag openvariable %} user.name {% templatetag closevariable %} · user.email · user.first_name</li>
+          <li>{% templatetag openvariable %} site.name {% templatetag closevariable %} · site.url · page.title · path</li>
+          <li>{% templatetag openvariable %} query.form {% templatetag closevariable %} <span class="font-sans text-stone-500">(?form=… in the address)</span></li>
+          <li>{% templatetag openvariable %} now.greeting {% templatetag closevariable %} · now.date|date · now.weekday</li>
+          <li>{% templatetag openvariable %} data.anything {% templatetag closevariable %} <span class="font-sans text-stone-500">what the page's algorithm returned</span></li>
+          <li>{% templatetag openvariable %} form.shipments.unread {% templatetag closevariable %} <span class="font-sans text-stone-500">(- becomes _)</span></li>
+          <li>&lt;x-for each="forms" as="f"&gt;{% templatetag openvariable %} f.name {% templatetag closevariable %} {% templatetag openvariable %} f.total {% templatetag closevariable %}&lt;/x-for&gt;</li>
+          <li>&lt;x-for each="pages" as="p"&gt;{% templatetag openvariable %} p.url {% templatetag closevariable %}&lt;/x-for&gt; · loop.index</li>
+          <li>&lt;x-if test="data.late &gt; 0"&gt;…&lt;x-else&gt;…&lt;/x-if&gt;</li>
+          <li>&lt;x-icon name="truck"&gt;&lt;/x-icon&gt;</li>
+          <li><span class="font-sans text-stone-500">Filters:</span> |number |date |datetime |ago |default:"—" |upper |count |yesno |initials |json</li>
+          <li>&lt;x-page&gt;&lt;/x-page&gt; <span class="font-sans text-stone-500">in the “layout” component: where pages go</span></li>
+        </ul>
+      </div>
+      <div>
+        <h3 class="font-semibold">In the JavaScript</h3>
+        <ul class="mt-2 space-y-1.5 font-mono text-[12px] text-stone-700">
+          <li>await admin.find("form-id", {where, order, limit, offset})</li>
+          <li>admin.count · admin.get · admin.create · admin.update</li>
+          <li>admin.delete("form-id", [ids]) <span class="font-sans text-stone-500">at most 10</span></li>
+          <li>admin.run("algorithm", input) · admin.toast("Saved")</li>
+          <li>admin.go("/admin/d/…") · admin.reload() · admin.open(url)</li>
+          <li>admin.data <span class="font-sans text-stone-500">everything above, as JSON</span> · admin.query · admin.user</li>
+        </ul>
+        <p class="mt-3 text-xs text-stone-500">Your links to /admin/… open inside the dashboard. Limits always hold: 100 entries per find, 10 deletes per call, 300 reads / 60 writes / 20 deletes a minute per person.</p>
+      </div>
+      <div>
+        <h3 class="font-semibold">Your forms</h3>
+        <ul class="mt-2 max-h-56 space-y-2 overflow-y-auto">
+          {% for f in dash_forms %}<li><span class="font-mono text-[12px] font-semibold text-indigo-700">{{ f.slug }}</span> <span class="text-stone-500">{{ f.name }} · {{ f.total }}</span><br><span class="font-mono text-[11px] text-stone-500">{% for x in f.fields %}{{ x.key }}{% if not forloop.last %}, {% endif %}{% endfor %}</span></li>{% empty %}<li class="text-stone-500">No forms yet.</li>{% endfor %}
+        </ul>
+      </div>
+    </div>
+  </details>
+  {% endif %}
+
+  {% if kind == "page" %}
+  {% with wild=obj.path|default:form.path.value|default:""|slice:"-2:" %}
+  <!-- entry pages: /blogs/* shows one entry per address, sent ready-made -->
+  <section class="card p-4 {% if wild != '/*' %}hidden{% endif %}" data-source-card>
+    <div class="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+      <h2 class="font-semibold">Content</h2>
+      <p class="text-xs text-stone-500">Each address under this page shows one entry, filled in on the server so Google and AI assistants read the real text.</p>
+    </div>
+    <div class="mt-3 grid gap-4 md:grid-cols-[1fr_1fr_1.6fr]">
+      {% include "sites/admin/seo/_field.html" with field=form.source_form %}
+      <div>
+        <label for="id_source_field" class="mb-1.5 block text-sm font-medium text-stone-700">Matched by</label>
+        <select id="id_source_field" name="source_field" class="input {% if form.source_field.errors %}border-red-400{% endif %}" data-source-field data-value="{{ form.source_field.value|default:'' }}"></select>
+        {% for e in form.source_field.errors %}<p class="mt-1.5 text-xs font-medium text-red-600">{{ e }}</p>{% empty %}<p class="mt-1.5 text-xs text-stone-500" data-source-example>The address is this page's path + the entry's value.</p>{% endfor %}
+      </div>
+      <div>
+        <span class="mb-1.5 block text-sm font-medium text-stone-700">Put in the HTML (and in the SEO title and description)</span>
+        <div class="flex max-h-28 flex-wrap gap-1.5 overflow-y-auto rounded-lg bg-stone-50 p-2 ring-1 ring-stone-200" data-source-tokens></div>
+        <p class="mt-1.5 text-xs text-stone-500">Only fields marked public. <code class="font-mono">&lt;x-if entry="cover_image"&gt;…&lt;/x-if&gt;</code> shows a part only when the field has a value. An address with no public entry is a real “not found”.</p>
+      </div>
+    </div>
+  </section>
+  {% endwith %}
+
+  <details class="card group" data-seo-card {% if form.seo_title.errors or form.description.errors or form.share_image.errors %}open{% endif %}>
+    <summary class="flex cursor-pointer list-none items-center gap-3 px-4 py-3 [&::-webkit-details-marker]:hidden">
+      {% include "sites/admin/_icon.html" with name="search" %}
+      <span class="font-semibold">SEO</span>
+      <span class="min-w-0 flex-1 truncate text-xs text-stone-500">{% if obj.noindex %}Hidden from search engines{% elif obj.description %}{{ obj.description }}{% else %}Add a description so Google shows the right text{% endif %}</span>
+      <svg class="size-4 text-stone-400 transition group-open:rotate-180" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
+    </summary>
+    <div class="grid gap-5 border-t border-stone-100 p-4 lg:grid-cols-[minmax(0,1fr)_400px]">
+      <div class="grid content-start gap-4 md:grid-cols-2">
+        <div class="md:col-span-2">{% include "sites/admin/seo/_field.html" with field=form.seo_title count=60 %}</div>
+        <div class="md:col-span-2">{% include "sites/admin/seo/_field.html" with field=form.description count=160 %}</div>
+        {% include "sites/admin/seo/_field.html" with field=form.share_image %}
+        {% include "sites/admin/seo/_field.html" with field=form.schema_type %}
+        <div class="md:col-span-2">{% include "sites/admin/seo/_field.html" with field=form.noindex %}</div>
+        <p class="text-xs text-stone-500 md:col-span-2">SEO changes are live as soon as you save: no need to Publish. Site-wide settings are in <a class="font-medium text-indigo-600 hover:underline" href="{% url 'siteadmin:seo' %}">SEO</a>.</p>
+      </div>
+      <div>{% include "sites/admin/seo/_preview.html" with site_name=seo_cfg.site_name|default:site_name url=site_url base=site_url title=obj.title description=obj.description title_from="id_seo_title id_title" desc_from="id_description" path_from="id_path" suffix=seo_cfg.title_suffix desc_fallback=seo_cfg.description favicon=seo_favicon %}
+        {% if obj %}<div class="mt-3">{% include "sites/admin/seo/_share.html" with image=obj.share_image.url|default:seo_share image_from="id_share_image" image_fallback=seo_share domain=site_url|cut:"http://"|cut:"https://" title=obj.seo_title|default:obj.title description=obj.description|default:seo_cfg.description title_from="id_seo_title id_title" desc_from="id_description" %}</div>{% endif %}
+        {% if obj.source_form_id %}<p class="mt-2 text-xs text-stone-500">Each address shows its entry's own title and summary, and each entry can set its own SEO in <a class="font-medium text-indigo-600 hover:underline" href="{% url 'siteadmin:entries' obj.source_form_id %}">Data</a>. Write a pattern here to change all of them, like <code class="font-mono">{% templatetag openvariable %} entry.title {% templatetag closevariable %} – Guide</code>.</p>{% endif %}</div>
+    </div>
+  </details>
+  {% endif %}
+
+  <!-- editor + preview -->
+  <section class="card overflow-hidden">
+    <div class="flex flex-wrap items-center gap-2 border-b border-stone-200 px-3 py-2">
+      <div class="flex rounded-lg bg-stone-100 p-1 text-sm font-semibold" role="tablist">
+        <button type="button" role="tab" data-tab="html" class="tab rounded-md px-3 py-1.5">HTML{% if form.html.errors %} <span class="text-red-600">•</span>{% endif %}</button>
+        <button type="button" role="tab" data-tab="css" class="tab rounded-md px-3 py-1.5">CSS{% if form.css.errors %} <span class="text-red-600">•</span>{% endif %}</button>
+        <button type="button" role="tab" data-tab="js" class="tab rounded-md px-3 py-1.5">JavaScript{% if form.js.errors %} <span class="text-red-600">•</span>{% endif %}</button>
+      </div>
+
+      <div class="ml-auto flex flex-wrap items-center gap-2">
+        <button type="button" class="btn-ghost py-1.5 text-[13px]" data-ai-copy title="Copy a prompt for an AI agent: the builder's rules, this site's pages, components and files, and this {{ kind }}'s current code">
+          <svg class="size-4 text-fuchsia-600" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.9 4.6L18.5 9.5l-4.6 1.9L12 16l-1.9-4.6L5.5 9.5l4.6-1.9z"/></svg><span>AI prompt</span>
+        </button>
+        <!-- insert component -->
+        <details class="relative" data-menu>
+          <summary class="btn-ghost cursor-pointer list-none py-1.5 text-[13px] [&::-webkit-details-marker]:hidden">
+            <svg class="size-4 text-violet-600" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m12 2 9 5-9 5-9-5z"/><path d="m3 12 9 5 9-5"/></svg>Insert component
+          </summary>
+          <div class="absolute right-0 z-20 mt-2 w-72 overflow-hidden rounded-xl border border-stone-200 bg-white shadow-lg">
+            {% if components %}
+            <ul class="max-h-72 overflow-auto py-1">
+              {% for c in components %}<li><button type="button" class="flex w-full flex-col px-4 py-2 text-left hover:bg-stone-50" data-insert-component="{{ c.slug }}"><span class="text-sm font-medium">{{ c.name }}</span><span class="font-mono text-xs text-stone-500">{{ c.slug }}</span></button></li>{% endfor %}
+            </ul>
+            {% else %}<p class="px-4 py-4 text-sm text-stone-500">No components yet.</p>{% endif %}
+            <a href="{% if kind == 'dpage' or kind == 'dcomponent' %}{% url 'siteadmin:dash_component_new' %}{% else %}{% url 'siteadmin:component_new' %}{% endif %}" target="_blank" class="block border-t border-stone-100 px-4 py-2.5 text-sm font-semibold text-indigo-600 hover:bg-indigo-50">+ New component</a>
+          </div>
+        </details>
+        <!-- insert form -->
+        <details class="relative {% if kind == 'dpage' or kind == 'dcomponent' %}hidden{% endif %}" data-menu>
+          <summary class="btn-ghost cursor-pointer list-none py-1.5 text-[13px] [&::-webkit-details-marker]:hidden">
+            <svg class="size-4 text-emerald-600" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/></svg>Insert form
+          </summary>
+          <div class="absolute right-0 z-20 mt-2 w-72 overflow-hidden rounded-xl border border-stone-200 bg-white shadow-lg">
+            {% if site_forms %}
+            <ul class="max-h-72 overflow-auto py-1">
+              {% for f in site_forms %}<li><button type="button" class="flex w-full flex-col px-4 py-2 text-left hover:bg-stone-50" data-insert-form="{{ f.slug }}"><span class="text-sm font-medium">{{ f.name }}{% if not f.accept_submissions %} <span class="text-xs font-normal text-amber-700">(admin only)</span>{% endif %}</span><span class="font-mono text-xs text-stone-500">{{ f.slug }}</span></button></li>{% endfor %}
+            </ul>
+            {% else %}<p class="px-4 py-4 text-sm text-stone-500">No forms yet.</p>{% endif %}
+            <a href="{% url 'siteadmin:form_new' %}" target="_blank" class="block border-t border-stone-100 px-4 py-2.5 text-sm font-semibold text-indigo-600 hover:bg-indigo-50">+ New form</a>
+          </div>
+        </details>
+        <!-- insert file -->
+        <details class="relative" data-menu>
+          <summary class="btn-ghost cursor-pointer list-none py-1.5 text-[13px] [&::-webkit-details-marker]:hidden">
+            <svg class="size-4 text-sky-600" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-5-5L5 21"/></svg>Insert file
+          </summary>
+          <div class="absolute right-0 z-20 mt-2 w-80 overflow-hidden rounded-xl border border-stone-200 bg-white shadow-lg">
+            {% if files %}
+            <ul class="max-h-80 overflow-auto py-1">
+              {% for f in files %}<li><button type="button" class="flex w-full items-center gap-3 px-3 py-2 text-left hover:bg-stone-50" data-insert-file="{{ f.url }}" data-file-image="{{ f.is_image|yesno:'1,' }}" data-file-name="{{ f.title }}">
+                <span class="grid size-9 shrink-0 place-items-center overflow-hidden rounded-md bg-stone-100">{% if f.is_image %}<img src="{{ f.url }}" alt="" class="h-full w-full object-cover" loading="lazy">{% else %}<span class="font-mono text-[10px] font-bold text-stone-500 uppercase">{{ f.ext|cut:"." }}</span>{% endif %}</span>
+                <span class="min-w-0"><span class="block truncate text-sm font-medium">{{ f.title }}</span><span class="block truncate font-mono text-[11px] text-stone-500">{{ f.url }}</span></span></button></li>{% endfor %}
+            </ul>
+            {% else %}<p class="px-4 py-4 text-sm text-stone-500">No files uploaded yet.</p>{% endif %}
+            <a href="{% url 'siteadmin:files' %}" target="_blank" class="block border-t border-stone-100 px-4 py-2.5 text-sm font-semibold text-indigo-600 hover:bg-indigo-50">Upload files ↗</a>
+          </div>
+        </details>
+      </div>
+    </div>
+
+    <!-- code -->
+    <div class="relative h-[440px] resize-y overflow-hidden bg-[#0f1117]" data-code-wrap>
+      {% include "sites/admin/builder/_code.html" with field=form.html lang="html" %}
+      {% include "sites/admin/builder/_code.html" with field=form.css lang="css" %}
+      {% include "sites/admin/builder/_code.html" with field=form.js lang="js" %}
+    </div>
+  </section>
+
+  <!-- preview (below the code) -->
+  <section class="card overflow-hidden" data-preview-card>
+    <div class="flex flex-wrap items-center gap-3 border-b border-stone-200 px-3 py-2">
+      <span class="pl-1 text-sm font-semibold">Preview</span>
+      <span class="text-xs text-stone-500" data-preview-note>{% if kind == "dpage" or kind == "dcomponent" %}Your draft and unsaved edits, with your real data: saves in the preview are real; algorithms run as a test.{% else %}Your draft, including unsaved edits. Only you can see it.{% endif %}</span>
+      <div class="ml-auto flex items-center gap-2">
+        {% if kind == "dcomponent" %}<label class="flex items-center gap-1.5 text-xs text-stone-500">In <select class="input w-auto py-1 text-xs" data-preview-in><option value="">{% if obj.slug == "layout" %}an empty page{% else %}a page of its own{% endif %}</option>{% for p in preview_pages %}<option value="{{ p.pk }}" {% if forloop.first and obj %}selected{% endif %}>{{ p.title }} ({{ p.path }})</option>{% endfor %}</select></label>{% endif %}
+        {% include "sites/admin/builder/_devices.html" %}
+        <button type="button" class="btn-ghost py-1.5 text-[13px]" data-fullscreen>
+          <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/></svg>Full screen
+        </button>
+      </div>
+    </div>
+    <div class="flex justify-center overflow-x-auto bg-stone-100 p-4" data-stage>
+      <div class="shrink-0 overflow-hidden rounded-xl bg-white shadow-sm ring-1 ring-stone-200 transition-[width]" data-frame-box>
+        <iframe title="Preview" sandbox="allow-scripts" referrerpolicy="no-referrer" class="block h-[640px] w-full" data-preview {% if kind == "dpage" or kind == "dcomponent" %}data-admin-frame{% endif %}></iframe>
+      </div>
+    </div>
+  </section>
+  <p class="text-xs text-stone-500"><strong class="font-medium text-stone-700">Save draft</strong> never changes your live site; <strong class="font-medium text-stone-700">Publish</strong> does. <kbd class="rounded border border-stone-300 bg-white px-1 font-mono">⌘ S</kbd> / <kbd class="rounded border border-stone-300 bg-white px-1 font-mono">Ctrl S</kbd> saves a draft. <kbd class="rounded border border-stone-300 bg-white px-1 font-mono">Tab</kbd> indents.{% if kind == "page" %} Components are inserted with <code class="font-mono">&lt;x-component name="id"&gt;&lt;/x-component&gt;</code>.{% endif %}</p>
+</form>
+<!-- full-screen preview -->
+<div class="fixed inset-0 z-50 hidden flex-col bg-stone-900/80 backdrop-blur-sm" data-modal role="dialog" aria-modal="true" aria-label="Full screen preview">
+  <div class="flex items-center gap-3 bg-white px-4 py-2.5 shadow">
+    <span class="font-semibold">Preview</span>
+    <span class="hidden text-xs text-stone-500 sm:inline">Draft, including unsaved edits · only you can see this</span>
+    <div class="ml-auto flex items-center gap-2">
+      {% include "sites/admin/builder/_devices.html" with modal=True %}
+      <button type="button" class="btn-ghost py-1.5 text-[13px]" data-close-modal>Close <kbd class="font-mono text-[11px] text-stone-400">Esc</kbd></button>
+    </div>
+  </div>
+  <div class="flex flex-1 justify-center overflow-auto p-4 sm:p-6">
+    <div class="h-full shrink-0 overflow-hidden rounded-xl bg-white shadow-2xl transition-[width]" data-modal-box>
+      <iframe title="Full screen preview" sandbox="allow-scripts" referrerpolicy="no-referrer" class="block h-full w-full" data-modal-frame {% if kind == "dpage" or kind == "dcomponent" %}data-admin-frame{% endif %}></iframe>
+    </div>
+  </div>
+</div>
+{% if obj and kind == "page" and not obj.is_system %}<form id="trash-form" method="post" action="{% url 'siteadmin:page_delete' obj.pk %}" data-confirm="Move “{{ obj.title }}” to the Trash? It goes off your site right away. You can restore it from the Trash.">{% csrf_token %}</form>{% endif %}
+{% if obj and kind == "dpage" %}<form id="dash-delete-form" method="post" action="{% url 'siteadmin:dash_page_delete' obj.pk %}" data-confirm="Move “{{ obj.title }}” to the Trash? It leaves your dashboard right away. You can restore it from the Trash. Your data is not touched.">{% csrf_token %}</form>{% endif %}
+{% if obj and kind == "dcomponent" %}<form id="dash-delete-form" method="post" action="{% url 'siteadmin:dash_component_delete' obj.pk %}" data-confirm="Delete the component “{{ obj.name }}”? Its code and published versions are deleted; pages that use it skip it. Your data is not touched.">{% csrf_token %}</form>{% endif %}
+{% if obj and obj.ever_published %}<form id="discard-form" method="post" action="{% url 'siteadmin:discard' kind obj.pk %}" data-confirm="Discard all changes that aren't live? The editor goes back to the published version.">{% csrf_token %}</form>{% endif %}
+{{ components_json|json_script:"components-data" }}
+{{ ai_prompt|json_script:"ai-prompt-data" }}
+{{ forms_json|json_script:"forms-data" }}
+{% if kind == "dpage" %}{{ icon_svgs|json_script:"icon-svgs" }}{% endif %}
+{% if kind == "page" %}{{ source_forms|json_script:"source-forms" }}{{ entry_sample|json_script:"entry-sample" }}
+<script src="{% static 'js/seo.js' %}" defer></script>{% endif %}
+{% endblock %}

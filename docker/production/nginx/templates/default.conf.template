@@ -1,0 +1,61 @@
+# Every hostname (platform + all tenant domains) goes to Django; django-tenants
+# picks the schema from the Host header and rejects unknown hosts.
+# Docker DNS is re-resolved every 2s so nginx follows containers during rolling deploys.
+resolver 127.0.0.11 valid=2s ipv6=off;
+
+# Plain HTTP: only ACME challenges + health; everything else -> HTTPS.
+server {
+    listen 80 default_server;
+    server_name _;
+
+    location /.well-known/acme-challenge/ { root /var/www/certbot; }
+    location = /nginx-health { access_log off; return 200 "ok"; }
+    location / { return 301 https://$host$request_uri; }
+}
+
+server {
+    listen 443 ssl default_server;
+    http2 on;
+    server_name _;
+
+    ssl_certificate     /etc/nginx/certs/fullchain.pem;
+    ssl_certificate_key /etc/nginx/certs/privkey.pem;
+    ssl_protocols TLSv1.2 TLSv1.3;
+    ssl_prefer_server_ciphers off;
+    ssl_session_cache shared:SSL:10m;
+    ssl_session_timeout 1d;
+    ssl_session_tickets off;
+
+    # HSTS / nosniff / referrer / frame headers come from Django (per-environment).
+    add_header Permissions-Policy "camera=(), microphone=(), geolocation=()" always;
+
+    client_max_body_size ${NGINX_MAX_BODY_SIZE};
+    limit_conn conns 50;
+
+    gzip on;
+    gzip_types text/plain text/css application/json application/javascript image/svg+xml;
+
+    # Block dotfiles (.git, .env, ...) outright.
+    location ~ /\.(?!well-known) { deny all; }
+
+    # Uploaded files are NOT public by path: Django checks the site and the
+    # link (/files/<name>), then hands the bytes to nginx via X-Accel-Redirect.
+    location /_media/ {
+        internal;
+        alias /app/media/;
+        add_header Strict-Transport-Security "max-age=31536000; includeSubDomains" always;
+        add_header X-Content-Type-Options "nosniff" always;
+        # Never execute/render uploaded HTML/SVG as same-origin content.
+        add_header Content-Security-Policy "default-src 'none'; style-src 'unsafe-inline'; sandbox" always;
+    }
+
+    location ~ ^/(portal/login(/verify(/resend)?)?/|admin/login/|forms/[a-z0-9_-]+/submit)$ {
+        limit_req zone=login burst=5 nodelay;
+        include /etc/nginx/conf.d/proxy_django.inc;
+    }
+
+    location / {
+        limit_req zone=perip burst=40 nodelay;
+        include /etc/nginx/conf.d/proxy_django.inc;
+    }
+}

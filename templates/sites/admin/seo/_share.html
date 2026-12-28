@@ -1,0 +1,16 @@
+{# How a shared link looks on Facebook, WhatsApp, LinkedIn, X… Live: reads the picked image (an <option data-url>) and the title/description inputs. #}
+<div class="rounded-xl bg-white p-4 ring-1 ring-stone-200" data-share-card data-image-from="{{ image_from }}" data-image-fallback="{{ image_fallback }}" data-logo="{{ logo }}" data-title-from="{{ title_from }}" data-desc-from="{{ desc_from }}" data-title-fallback="{{ title }}" data-desc-fallback="{{ description }}">
+  <p class="mb-2 text-[11px] font-semibold tracking-wider text-stone-400 uppercase">{{ heading|default:"When someone shares the link" }}</p>
+  <div class="overflow-hidden rounded-lg bg-stone-50 ring-1 ring-stone-200">
+    <div class="relative aspect-[1.91/1] bg-stone-100" data-share-frame>
+      <img src="{{ image }}" alt="" class="absolute inset-0 size-full object-cover {% if not image %}hidden{% endif %}" data-share-img>
+      <div class="absolute inset-0 grid place-items-center px-6 text-center text-xs text-stone-500 {% if image %}hidden{% endif %}" data-share-empty>No picture yet: the link shows as plain text. Pick a share image (1200 × 630 px).</div>
+    </div>
+    <div class="space-y-0.5 border-t border-stone-200 px-3 py-2.5">
+      <p class="truncate text-[11px] tracking-wide text-stone-500 uppercase">{{ domain }}</p>
+      <p class="line-clamp-2 text-sm leading-snug font-semibold text-stone-900" data-share-title>{{ title|default:"Untitled" }}</p>
+      <p class="line-clamp-2 text-xs leading-snug text-stone-600" data-share-desc>{{ description }}</p>
+    </div>
+  </div>
+  <p class="mt-2 hidden text-xs text-amber-700" data-share-logo-note>Using your logo: networks show it as a small square. A 1200 × 630 px picture looks much better.</p>
+</div>

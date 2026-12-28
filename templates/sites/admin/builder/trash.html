@@ -1,0 +1,47 @@
+{% extends "sites/admin/layout.html" %}
+{% block title %}Trash · Pages · {{ site_name }}{% endblock %}
+{% block topbar_left %}
+<div class="flex min-w-0 items-center gap-2 text-sm">
+  <a href="{% url 'siteadmin:pages' %}" class="shrink-0 font-medium text-stone-500 hover:text-stone-900">Pages</a>
+  <span class="text-stone-300">/</span>
+  <span class="truncate text-base font-semibold tracking-tight">Trash</span>
+</div>
+{% endblock %}
+{% block topbar_actions %}
+{% if pages %}
+<form method="post" action="{% url 'siteadmin:trash_empty' %}" data-confirm="Delete all {{ pages|length }} page{{ pages|length|pluralize }} in the Trash forever? They can't be restored from here afterwards.">{% csrf_token %}<button class="btn-ghost py-2 text-red-600 hover:bg-red-50">Empty trash</button></form>
+{% endif %}
+{% endblock %}
+{% block content %}
+<p class="mb-5 max-w-3xl text-sm text-stone-600">Deleted pages wait here with their content and published versions. They are off your website, and their address is free for another page. Restore puts a page back as it was.</p>
+<section class="card overflow-hidden">
+  {% if pages %}
+  <table class="w-full text-left text-sm">
+    <thead class="border-b border-stone-200 bg-stone-50 text-xs font-semibold tracking-wide text-stone-500 uppercase">
+      <tr><th class="px-6 py-3">Page</th><th class="hidden px-6 py-3 md:table-cell">Was at</th><th class="hidden px-6 py-3 lg:table-cell">Deleted</th><th class="px-6 py-3"><span class="sr-only">Actions</span></th></tr>
+    </thead>
+    <tbody class="divide-y divide-stone-100">
+      {% for p in pages %}
+      <tr>
+        <td class="px-6 py-4"><span class="block font-medium text-stone-900">{{ p.title }}</span><span class="block font-mono text-xs text-stone-500 md:hidden">{{ p.trashed_path }}</span><span class="text-xs text-stone-500 lg:hidden">Deleted {{ p.deleted_at|timesince }} ago</span></td>
+        <td class="hidden px-6 py-4 font-mono text-[13px] text-stone-600 md:table-cell">{{ p.trashed_path }}</td>
+        <td class="hidden px-6 py-4 text-stone-500 lg:table-cell">{{ p.deleted_at|date:"M j, Y H:i" }}{% if p.deleted_by %}<span class="block text-xs">by {{ p.deleted_by }}</span>{% endif %}</td>
+        <td class="px-6 py-4">
+          <div class="flex items-center justify-end gap-1">
+            <form method="post" action="{% url 'siteadmin:page_restore' p.pk %}">{% csrf_token %}<button class="rounded-md px-2 py-1 text-xs font-semibold text-indigo-600 hover:bg-indigo-50">Restore</button></form>
+            <form method="post" action="{% url 'siteadmin:page_purge' p.pk %}" data-confirm="Delete “{{ p.title }}” forever? This can't be restored from the Trash.">{% csrf_token %}<button class="rounded-md px-2 py-1 text-xs font-semibold text-red-600 hover:bg-red-50">Delete forever</button></form>
+          </div>
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  <div class="px-6 py-12 text-center">
+    <p class="font-medium">The Trash is empty</p>
+    <p class="mt-1 text-sm text-stone-500">Pages you delete come here first, so you can bring them back.</p>
+    <a href="{% url 'siteadmin:pages' %}" class="btn-ghost mt-5">Back to pages</a>
+  </div>
+  {% endif %}
+</section>
+{% endblock %}

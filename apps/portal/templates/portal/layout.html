@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+{% load static %}
+{% block extra_head %}<link rel="stylesheet" href="{% static 'css/portal.css' %}"><script src="{% static 'js/portal.js' %}" defer></script>{% endblock %}
+{% block body_class %}app-body{% endblock %}
+{% block body %}
+<div class="app">
+  <aside class="sidebar" id="sidebar">
+    <a href="{% url 'portal:dashboard' %}" class="sb-brand"><span class="logo-mark"></span><span>Builder</span><em>Admin</em></a>
+    <nav class="sb-nav">
+      <p class="sb-label">Manage</p>
+      <a href="{% url 'portal:dashboard' %}" class="{% if nav == 'overview' %}active{% endif %}">{% include "portal/_icon.html" with name="overview" %}Overview</a>
+      <a href="{% url 'portal:site_list' %}" class="{% if nav == 'sites' %}active{% endif %}">{% include "portal/_icon.html" with name="sites" %}Sites</a>
+      <a href="{% url 'portal:plan_list' %}" class="{% if nav == 'plans' %}active{% endif %}">{% include "portal/_icon.html" with name="plans" %}Plans</a>
+      <p class="sb-label">System</p>
+      <a href="{% url 'portal:security' %}" class="{% if nav == 'security' %}active{% endif %}">{% include "portal/_icon.html" with name="security" %}Security</a>
+      <a href="{% url 'portal:errors' %}" class="{% if nav == 'errors' %}active{% endif %}">{% include "portal/_icon.html" with name="refresh" %}Errors</a>
+      <a href="{{ ADMIN_PATH }}">{% include "portal/_icon.html" with name="database" %}Database admin</a>
+    </nav>
+    <div class="sb-foot">
+      <div class="sb-user">
+        <span class="avatar">{{ request.user.email|first|upper }}</span>
+        <div><strong>Super admin</strong><span>{{ request.user.email }}</span></div>
+      </div>
+    </div>
+  </aside>
+  <div class="sb-backdrop" data-sidebar-close></div>
+
+  <div class="main">
+    <header class="navbar">
+      <button class="icon-btn nav-toggle" type="button" data-sidebar-toggle aria-label="Open menu">{% include "portal/_icon.html" with name="menu" %}</button>
+      <div class="crumbs">{% block crumbs %}{% endblock %}</div>
+      <div class="navbar-right">
+        {% block navbar_actions %}{% endblock %}
+        <details class="usermenu">
+          <summary><span class="avatar sm">{{ request.user.email|first|upper }}</span></summary>
+          <div class="usermenu-pop">
+            <p class="um-email">{{ request.user.email }}</p>
+            <a href="{{ ADMIN_PATH }}">{% include "portal/_icon.html" with name="database" %}Database admin</a>
+            <form method="post" action="{% url 'portal:logout' %}">{% csrf_token %}<button type="submit">{% include "portal/_icon.html" with name="logout" %}Sign out</button></form>
+          </div>
+        </details>
+      </div>
+    </header>
+
+    <main class="content">
+      {% if messages %}<div class="toasts">{% for m in messages %}<div class="toast toast-{{ m.tags }}" role="status">{{ m }}<button type="button" class="toast-x" data-dismiss aria-label="Dismiss">&times;</button></div>{% endfor %}</div>{% endif %}
+      {% block content %}{% endblock %}
+    </main>
+  </div>
+</div>
+{% endblock %}

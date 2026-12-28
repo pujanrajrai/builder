@@ -1,0 +1,22 @@
+# Real env files hold secrets; only the *.example templates are committed.
+.envs/*
+!.envs/*.example
+__pycache__/
+*.pyc
+.venv/
+staticfiles/
+media/
+.DS_Store
+docker/production/nginx/certs/*
+!docker/production/nginx/certs/README.md
+
+# Local-only credentials
+LOCAL_CREDENTIALS.md
+
+# Front-end build
+assets/node_modules/
+static/css/tailwind.css
+media/
+
+# Claude Code: personal settings
+.claude/settings.local.json

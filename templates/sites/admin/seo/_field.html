@@ -1,0 +1,24 @@
+{% with w=field.field.widget.input_type|default:"" %}{% if w == "checkbox" %}
+<label class="flex cursor-pointer items-start justify-between gap-4">
+  <span><span class="block text-sm font-medium text-stone-800">{{ field.label }}</span>{% if field.help_text %}<span class="mt-0.5 block text-xs text-stone-500">{{ field.help_text }}</span>{% endif %}</span>
+  <input type="checkbox" name="{{ field.html_name }}" id="{{ field.id_for_label }}" class="peer sr-only" {% if field.value %}checked{% endif %} {% for k, v in attrs.items %}{{ k }}="{{ v }}" {% endfor %}>
+  <span class="relative mt-0.5 h-6 w-11 shrink-0 rounded-full bg-stone-300 transition peer-checked:bg-emerald-500 peer-focus-visible:ring-4 peer-focus-visible:ring-indigo-500/25 after:absolute after:top-0.5 after:left-0.5 after:size-5 after:rounded-full after:bg-white after:shadow after:transition peer-checked:after:translate-x-5"></span>
+</label>
+{% else %}
+<div>
+  <div class="mb-1.5 flex items-baseline justify-between gap-3">
+    <label for="{{ field.id_for_label }}" class="block text-sm font-medium text-stone-700">{{ field.label }}</label>
+    {% if count %}<span class="font-mono text-[11px] text-stone-400 tabular-nums" data-count-for="{{ field.id_for_label }}" data-max="{{ count }}"></span>{% endif %}
+  </div>
+  {% if w == "select" %}
+  <select id="{{ field.id_for_label }}" name="{{ field.html_name }}" class="input {% if field.errors %}border-red-400{% endif %}" {% for k, v in field.field.widget.attrs.items %}{{ k }}="{{ v }}" {% endfor %}>
+    {% for value, label in field.field.choices %}{% if "data-media-pick" not in field.field.widget.attrs or not value|stringformat:"s" or value|stringformat:"s" == field.value|stringformat:"s" %}<option value="{{ value }}" {% if value|stringformat:"s" == field.value|stringformat:"s" %}selected{% endif %}{% if value.instance.url %} data-url="{{ value.instance.url }}"{% endif %}>{{ label }}</option>{% endif %}{% endfor %}
+  </select>
+  {% elif field.field.widget.attrs.rows %}
+  <textarea id="{{ field.id_for_label }}" name="{{ field.html_name }}" class="input {% if mono %}font-mono text-[13px]{% endif %} {% if field.errors %}border-red-400{% endif %}" {% for k, v in field.field.widget.attrs.items %}{{ k }}="{{ v }}" {% endfor %}{% if field.field.max_length %} maxlength="{{ field.field.max_length }}"{% endif %}>{{ field.value|default:'' }}</textarea>
+  {% else %}
+  <input id="{{ field.id_for_label }}" name="{{ field.html_name }}" type="{% if w == 'email' %}email{% else %}text{% endif %}" value="{{ field.value|default:'' }}" class="input {% if mono %}font-mono text-sm{% endif %} {% if field.errors %}border-red-400{% endif %}" {% for k, v in field.field.widget.attrs.items %}{{ k }}="{{ v }}" {% endfor %}>
+  {% endif %}
+  {% for e in field.errors %}<p class="mt-1.5 text-xs font-medium text-red-600">{{ e }}</p>{% empty %}{% if field.help_text %}<p class="mt-1.5 text-xs text-stone-500">{{ field.help_text }}</p>{% endif %}{% endfor %}
+</div>
+{% endif %}{% endwith %}

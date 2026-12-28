@@ -1,0 +1,14 @@
+{% extends "sites/base.html" %}
+{% block title %}{% if ok %}Sent{% else %}Not sent{% endif %} · {{ site_name }}{% endblock %}
+{% block robots %}<meta name="robots" content="noindex">{% endblock %}
+{% block body %}
+<div class="flex min-h-full flex-col items-center justify-center px-6 py-20 text-center">
+  <span class="grid size-14 place-items-center rounded-2xl {% if ok %}bg-emerald-50 text-emerald-600{% else %}bg-red-50 text-red-600{% endif %}">
+    {% if ok %}<svg class="size-7" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 5 5L20 7"/></svg>
+    {% else %}<svg class="size-7" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 8v4M12 16h.01"/></svg>{% endif %}
+  </span>
+  <h1 class="mt-6 text-2xl font-semibold tracking-tight">{{ message }}</h1>
+  {% if errors %}<ul class="mt-4 space-y-1 text-sm text-red-700">{% for k, errs in errors.items %}<li>{{ k }}: {{ errs|join:" " }}</li>{% endfor %}</ul>{% endif %}
+  <a href="{{ back }}" class="btn-primary mt-8">{% if ok %}Back to the site{% else %}Go back and fix it{% endif %}</a>
+</div>
+{% endblock %}

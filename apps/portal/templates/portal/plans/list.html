@@ -1,0 +1,37 @@
+{% extends "portal/layout.html" %}
+{% load humanize %}
+{% block title %}Plans · Builder admin{% endblock %}
+{% block crumbs %}<h1 class="page-title">Plans</h1>{% endblock %}
+{% block navbar_actions %}<a href="{% url 'portal:plan_create' %}" class="btn btn-primary btn-sm">{% include "portal/_icon.html" with name="plus" %}New plan</a>{% endblock %}
+{% block content %}
+{% if plans %}
+<div class="plan-grid">
+  {% for p in plans %}
+  <article class="plan{% if not p.is_active %} is-off{% endif %}">
+    <header>
+      <div class="plan-title"><h2>{{ p.name }}</h2>{% if p.is_active %}<span class="pill pill-active">Available</span>{% else %}<span class="pill">Hidden</span>{% endif %}</div>
+      {% if p.description %}<p class="muted">{{ p.description }}</p>{% endif %}
+    </header>
+    <div class="plan-price">
+      <p class="pp-label">{% if p.has_maintenance %}First {{ p.per_label }} · includes development{% else %}Per {{ p.per_label }}{% endif %}</p>
+      <span class="cur">{{ CURRENCY }}</span><span class="amt">{{ p.final_price|floatformat:0|intcomma }}</span>
+      {% if p.has_discount %}<div class="plan-disc"><span class="strike">{{ CURRENCY }} {{ p.price|floatformat:0|intcomma }}</span><span class="pill pill-accent">{{ p.discount_label }}</span></div>{% endif %}
+      {% if p.has_maintenance %}<p class="pp-renew">Then <strong>{{ CURRENCY }} {{ p.renewal_price|floatformat:0|intcomma }}</strong> / {{ p.renewal_per_label }} maintenance</p>
+      {% else %}<p class="pp-renew">No maintenance fee · renews at <strong>{{ CURRENCY }} {{ p.price|floatformat:0|intcomma }}</strong> / {{ p.per_label }}</p>{% endif %}
+    </div>
+    <ul class="plan-items">{% for i in p.items.all %}<li>{% include "portal/_icon.html" with name="check" %}{{ i.text }}</li>{% empty %}<li class="muted">No items listed.</li>{% endfor %}</ul>
+    <footer>
+      <span class="muted">{{ p.site_count }} site{{ p.site_count|pluralize }}</span>
+      <div class="plan-actions">
+        <a href="{% url 'portal:plan_edit' p.pk %}" class="btn btn-ghost btn-sm">Edit</a>
+        <form method="post" action="{% url 'portal:plan_toggle' p.pk %}">{% csrf_token %}<button class="btn btn-ghost btn-sm" type="submit">{% if p.is_active %}Hide{% else %}Make available{% endif %}</button></form>
+        {% if not p.sub_count %}<form method="post" action="{% url 'portal:plan_delete' p.pk %}" data-confirm="Delete the plan “{{ p.name }}”?">{% csrf_token %}<button class="icon-btn danger" type="submit" aria-label="Delete plan">{% include "portal/_icon.html" with name="trash" %}</button></form>{% endif %}
+      </div>
+    </footer>
+  </article>
+  {% endfor %}
+</div>
+{% else %}
+<section class="card"><div class="empty"><p>No plans yet. Create one before registering sites.</p><a href="{% url 'portal:plan_create' %}" class="btn btn-primary btn-sm">{% include "portal/_icon.html" with name="plus" %}New plan</a></div></section>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,4 @@
+<section class="card p-5 {{ cls }} {% if w.color == 'amber' %}bg-amber-50/70 ring-amber-200{% elif w.color == 'emerald' %}bg-emerald-50/70{% elif w.color == 'rose' %}bg-rose-50/70{% elif w.color == 'sky' %}bg-sky-50/70{% elif w.color == 'indigo' %}bg-indigo-50/70{% endif %}">
+  {% if w.title %}<h3 class="font-semibold">{{ w.title }}</h3>{% endif %}
+  <div class="mt-1 text-sm leading-relaxed text-stone-700">{{ w.text|linebreaksbr|default:"Empty note." }}</div>
+</section>

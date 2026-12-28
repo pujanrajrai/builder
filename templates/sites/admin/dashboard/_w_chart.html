@@ -1,0 +1,11 @@
+<section class="card p-5 {{ cls }}">
+  <div class="flex items-baseline justify-between gap-3">
+    <div class="min-w-0"><h3 class="truncate font-semibold">{{ w.title|default:"Entries per day" }}</h3><p class="truncate text-xs text-stone-500">{{ c.caption }}</p></div>
+    <p class="shrink-0 text-2xl font-semibold tabular-nums">{{ c.total }}</p>
+  </div>
+  <div class="mt-4 flex h-36 items-end gap-[3px]" role="img" aria-label="{{ c.total }} entries in {{ w.days }} days">
+    {% for b in c.bars %}<div class="group/bar relative flex h-full flex-1 items-end"><div class="w-full rounded-t-[3px] transition {% if b.n %}{% if w.color == 'emerald' %}bg-emerald-500{% elif w.color == 'amber' %}bg-amber-500{% elif w.color == 'rose' %}bg-rose-500{% elif w.color == 'sky' %}bg-sky-500{% elif w.color == 'stone' %}bg-stone-500{% else %}bg-indigo-500{% endif %} group-hover/bar:opacity-80{% else %}bg-stone-100{% endif %}" style="height: {% if b.n %}{{ b.pct }}{% else %}3{% endif %}%"></div>
+      <span class="pointer-events-none absolute bottom-full left-1/2 z-10 mb-1 hidden -translate-x-1/2 rounded-md bg-stone-900 px-2 py-1 text-[11px] whitespace-nowrap text-white group-hover/bar:block">{{ b.day|date:"M j" }}: {{ b.n }}</span></div>{% endfor %}
+  </div>
+  <div class="mt-1.5 flex justify-between text-[11px] text-stone-400"><span>{{ c.bars.0.day|date:"M j" }}</span><span>Today</span></div>
+</section>

@@ -1,0 +1,22 @@
+{% extends "portal/layout.html" %}
+{% block title %}Errors · Builder admin{% endblock %}
+{% block crumbs %}<h1 class="page-title">Errors</h1>{% endblock %}
+{% block content %}
+<section class="kpis three">
+  <div class="kpi"><span class="kpi-label">Open errors</span><span class="kpi-value{% if open_total %} bad{% endif %}">{{ open_total }}</span><span class="kpi-sub">every site</span></div>
+  <div class="kpi"><span class="kpi-label">For an AI agent</span><span class="kpi-sub"><code>./scripts/dev.sh manage errors</code> prints these as JSON, tracebacks included</span></div>
+  <div class="kpi"><span class="kpi-label">Showing</span><span class="kpi-sub"><a href="?show=open">Open</a> · <a href="?show=fixed">Fixed</a></span></div>
+</section>
+{% for e in page %}
+<section class="card">
+  <header class="card-head"><h2>{% if e.kind == "crash" %}<span class="pill pill-bad">500</span>{% else %}<span class="pill">Page</span>{% endif %} {{ e.summary|truncatechars:140 }}</h2></header>
+  <div style="padding:0 20px 16px">
+    <p><strong>{% if e.tenant %}<a href="{% url 'portal:site_detail' e.tenant.pk %}">{{ e.tenant.name }}</a>{% else %}Platform{% endif %}</strong> · <code>{{ e.method }} {{ e.path }}</code> · {{ e.count }}× · last {{ e.last_seen|date:"M j, H:i:s" }} · first {{ e.first_seen|date:"M j, H:i" }}{% if e.user %} · {{ e.user }}{% endif %}</p>
+    {% if e.where %}<p>At <code>{{ e.where }}</code></p>{% endif %}
+    {% if e.traceback %}<details><summary>Traceback</summary><pre style="white-space:pre-wrap;font-size:12px;max-height:420px;overflow:auto">{{ e.traceback }}</pre></details>{% endif %}
+    {% if not e.resolved_at %}<form method="post" action="{% url 'portal:error_resolve' e.pk %}" style="margin-top:8px">{% csrf_token %}<input type="hidden" name="next" value="{{ request.get_full_path }}"><button class="btn btn-sm">Mark fixed</button></form>{% else %}<p>Fixed by {{ e.resolved_by }} on {{ e.resolved_at|date:"M j, H:i" }}</p>{% endif %}
+  </div>
+</section>
+{% empty %}<section class="card"><div class="empty-sm">No {% if show == "fixed" %}fixed{% else %}open{% endif %} errors.</div></section>{% endfor %}
+{% if page.has_other_pages %}<p>{% if page.has_previous %}<a href="?show={{ show }}&page={{ page.previous_page_number }}">← Newer</a>{% endif %} {% if page.has_next %}<a href="?show={{ show }}&page={{ page.next_page_number }}">Older →</a>{% endif %}</p>{% endif %}
+{% endblock %}

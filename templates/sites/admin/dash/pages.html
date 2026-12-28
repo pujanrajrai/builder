@@ -1,0 +1,36 @@
+{% extends "sites/admin/layout.html" %}
+{% block title %}Dashboard pages · {{ site_name }}{% endblock %}
+{% block page_title %}Dashboard pages{% endblock %}
+{% block topbar_actions %}<a href="{% url 'siteadmin:dash_trash' %}" class="btn-ghost hidden py-2 md:inline-flex">Trash{% if trash_count %} ({{ trash_count }}){% endif %}</a><a href="{% url 'siteadmin:dash_page_new' %}" class="btn-primary py-2">+ New page</a>{% endblock %}
+{% block content %}
+{% include "sites/admin/dash/_tabs.html" %}
+<p class="mb-5 max-w-3xl text-sm text-stone-500">Each page has an address in your dashboard (<code class="font-mono">/</code> is the home, at /admin/). The <a class="font-medium text-indigo-600 hover:underline" href="{% url 'siteadmin:dash_components' %}">layout component</a> puts your sidebar and top bar around it. A page can run an algorithm first, to decide what it shows.</p>
+{% if rows %}
+<section class="card overflow-hidden">
+  <ul class="divide-y divide-stone-100">
+    {% for r in rows %}
+    <li class="flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3">
+      <span class="grid size-9 shrink-0 place-items-center rounded-lg bg-indigo-50 text-indigo-600">{% include "sites/admin/_icon.html" with name=r.p.icon %}</span>
+      <div class="min-w-0 flex-1">
+        <a href="{% url 'siteadmin:dash_page_edit' r.p.pk %}" class="font-semibold hover:text-indigo-600">{{ r.p.title }}</a>
+        <p class="truncate font-mono text-xs text-stone-500">{{ r.url }}{% if r.p.algorithm %} · runs {{ r.p.algorithm.slug }}{% endif %}{% if not r.p.use_layout %} · no layout{% endif %}{% if not r.p.in_menu %} · not in the menu{% endif %}</p>
+      </div>
+      {% include "sites/admin/dash/_status.html" with status=r.status %}
+      <div class="flex items-center gap-1">
+        <a href="{{ r.url }}{% if r.url == '/admin/' %}d/{% endif %}{% if r.status != 'live' %}?draft=1{% endif %}" class="rounded-md px-2 py-1 text-xs font-semibold text-stone-600 hover:bg-stone-100">Open</a>
+        <form method="post" action="{% url 'siteadmin:dash_page_duplicate' r.p.pk %}">{% csrf_token %}<button class="rounded-md px-2 py-1 text-xs font-semibold text-stone-600 hover:bg-stone-100">Duplicate</button></form>
+        {% if r.p.ever_published %}<form method="post" action="{% url 'siteadmin:dash_page_toggle' r.p.pk %}">{% csrf_token %}<button class="rounded-md px-2 py-1 text-xs font-semibold text-stone-600 hover:bg-stone-100">{% if r.p.is_published %}Hide{% else %}Show{% endif %}</button></form>{% endif %}
+        <a href="{% url 'siteadmin:dash_page_edit' r.p.pk %}" class="rounded-md px-2 py-1 text-xs font-semibold text-indigo-600 hover:bg-indigo-50">Edit</a>
+      </div>
+    </li>
+    {% endfor %}
+  </ul>
+</section>
+{% else %}
+<section class="card flex flex-col items-center px-6 py-16 text-center">
+  <h2 class="font-semibold">No dashboard pages yet</h2>
+  <p class="mt-1 max-w-md text-sm text-stone-500">Start from the starter code (the built-in admin, as code you can change), or write your first page from scratch.</p>
+  <div class="mt-6 flex gap-2"><a href="{% url 'siteadmin:dash_builder' %}" class="btn-ghost">Starter code</a><a href="{% url 'siteadmin:dash_page_new' %}" class="btn-primary">New page</a></div>
+</section>
+{% endif %}
+{% endblock %}

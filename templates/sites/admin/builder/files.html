@@ -1,0 +1,55 @@
+{% extends "sites/admin/layout.html" %}
+{% block title %}Files · {{ site_name }}{% endblock %}
+{% block page_title %}Files{% endblock %}
+{% block content %}
+<form method="post" enctype="multipart/form-data" class="card mb-6 grid gap-4 p-4 md:grid-cols-[1fr_300px]" data-upload>
+  {% csrf_token %}
+  <label class="flex cursor-pointer flex-col items-center justify-center rounded-xl border-2 border-dashed border-stone-300 px-6 py-8 text-center transition hover:border-indigo-400 hover:bg-indigo-50/40 data-[drag]:border-indigo-500 data-[drag]:bg-indigo-50" data-dropzone>
+    <span class="grid size-11 place-items-center rounded-2xl bg-indigo-50 text-indigo-600"><svg class="size-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4M7 9l5-5 5 5"/><path d="M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/></svg></span>
+    <span class="mt-3 font-semibold" data-upload-label>Drop files here or <span class="text-indigo-600">browse</span></span>
+    <span class="mt-1 text-xs text-stone-500">Images, fonts, PDFs, video, audio, CSS and JS · up to {{ max_mb }} MB each · 20 at a time</span>
+    <input type="file" name="files" multiple accept="{{ accept }}" class="sr-only">
+  </label>
+  <div class="flex flex-col justify-between gap-3">
+    <div>
+      <label for="up-title" class="mb-1.5 block text-sm font-medium text-stone-700">File name</label>
+      <input id="up-title" name="title" class="input" maxlength="150" placeholder="e.g. Hero banner" data-upload-title>
+      <p class="mt1.5 mt-1.5 text-xs text-stone-500" data-upload-hint>Helps you find it later. It also becomes the link: <code class="font-mono">/files/hero-banner.jpg</code></p>
+    </div>
+    <button type="submit" class="btn-primary w-full" disabled data-upload-btn>Upload</button>
+  </div>
+</form>
+
+<div class="mb-4 flex flex-wrap items-center gap-3">
+  <div class="flex rounded-lg bg-stone-100 p-1 text-sm font-medium">
+    <a href="?{% if q %}q={{ q|urlencode }}{% endif %}" class="rounded-md px-3 py-1.5 {% if not kind %}bg-white text-stone-900 shadow-xs{% else %}text-stone-500 hover:text-stone-800{% endif %}">All</a>
+    <a href="?type=images{% if q %}&q={{ q|urlencode }}{% endif %}" class="rounded-md px-3 py-1.5 {% if kind == 'images' %}bg-white text-stone-900 shadow-xs{% else %}text-stone-500 hover:text-stone-800{% endif %}">Images</a>
+    <a href="?type=other{% if q %}&q={{ q|urlencode }}{% endif %}" class="rounded-md px-3 py-1.5 {% if kind == 'other' %}bg-white text-stone-900 shadow-xs{% else %}text-stone-500 hover:text-stone-800{% endif %}">Other files</a>
+  </div>
+  <form method="get" class="ml-auto w-full sm:w-64">{% if kind %}<input type="hidden" name="type" value="{{ kind }}">{% endif %}<input class="input py-2" type="search" name="q" value="{{ q }}" placeholder="Search by name or link"></form>
+</div>
+
+{% if files %}
+<div class="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
+  {% for f in files %}
+  <section class="card group overflow-hidden">
+    <a href="{% url 'siteadmin:file_edit' f.pk %}" class="block aspect-[4/3] bg-stone-100 bg-[conic-gradient(#f5f5f4_25%,#fff_0_50%,#f5f5f4_0_75%,#fff_0)] bg-[size:16px_16px]">
+      {% if f.is_image %}<img src="{{ f.url }}" alt="" loading="lazy" class="h-full w-full object-contain p-2">
+      {% else %}<span class="grid h-full place-items-center bg-stone-50"><span class="rounded-lg bg-white px-3 py-1.5 font-mono text-sm font-semibold text-stone-500 uppercase ring-1 ring-stone-200">{{ f.ext|cut:"." }}</span></span>{% endif %}
+    </a>
+    <div class="border-t border-stone-100 p-3">
+      <a href="{% url 'siteadmin:file_edit' f.pk %}" class="block truncate text-sm font-semibold hover:text-indigo-600" title="{{ f.title }}">{{ f.title }}</a>
+      <p class="truncate font-mono text-[11px] text-stone-500" title="{{ f.url }}">{{ f.url }}</p>
+      <p class="text-xs text-stone-400">{{ f.size|filesizeformat }} · {{ f.uploaded_at|date:"M j" }}</p>
+      <div class="mt-2 flex items-center gap-1">
+        <button type="button" class="flex-1 rounded-md bg-stone-100 px-2 py-1 text-xs font-semibold text-stone-700 hover:bg-indigo-50 hover:text-indigo-700" data-copy="{{ f.url }}">Copy link</button>
+        <a href="{% url 'siteadmin:file_edit' f.pk %}" class="rounded-md px-2 py-1 text-xs font-semibold text-indigo-600 hover:bg-indigo-50">Edit</a>
+      </div>
+    </div>
+  </section>
+  {% endfor %}
+</div>
+{% else %}
+<p class="rounded-2xl border border-stone-200 bg-white px-6 py-12 text-center text-sm text-stone-500">{% if q or kind %}No files match.{% else %}No files yet. Upload images, fonts or documents to use on your pages.{% endif %}</p>
+{% endif %}
+{% endblock %}

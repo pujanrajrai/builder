@@ -1,0 +1,103 @@
+{% extends "portal/layout.html" %}
+{% block title %}{% if plan %}Edit {{ plan.name }}{% else %}New plan{% endif %} · Builder admin{% endblock %}
+{% block crumbs %}<a href="{% url 'portal:plan_list' %}" class="crumb">Plans</a><span class="crumb-sep">/</span><h1 class="page-title">{% if plan %}Edit {{ plan.name }}{% else %}New plan{% endif %}</h1>{% endblock %}
+{% block content %}
+<form method="post" class="form-page" novalidate data-plan-form>
+  {% csrf_token %}
+  {% if form.errors or items.total_error_count %}<div class="alert alert-error">Please fix the highlighted fields below.</div>{% endif %}
+  {% for e in form.non_field_errors %}<div class="alert alert-error">{{ e }}</div>{% endfor %}
+  {% if plan and plan.subscriptions.exists %}<div class="alert alert-info">Sites already on this plan keep the price they paid. Changes apply to new subscriptions only.</div>{% endif %}
+
+  <section class="fsec">
+    <header class="fsec-head"><span class="fsec-num">1</span><h2>Plan details</h2>
+      <label class="switch">{{ form.is_active }}<span class="track"></span><span class="switch-text">Available for new sites</span></label>
+    </header>
+    <div class="fsec-body grid-fields">
+      {% include "portal/_field.html" with field=form.name %}
+      {% include "portal/_field.html" with field=form.description wide=1 %}
+    </div>
+  </section>
+
+  <section class="fsec">
+    <header class="fsec-head"><span class="fsec-num">2</span><h2>First term</h2></header>
+    <div class="fsec-body">
+      <div class="grid-fields four">
+        <div class="fld{% if form.price.errors %} has-error{% endif %}">
+          <label for="{{ form.price.id_for_label }}">First-term price</label>
+          <div class="input-group"><span class="addon">{{ CURRENCY }}</span>{{ form.price }}</div>
+          <p class="hint" data-price-hint>Once, at registration. Includes development.</p>
+          {% for e in form.price.errors %}<p class="err">{{ e }}</p>{% endfor %}
+        </div>
+        {% include "portal/_field.html" with field=form.discount_type %}
+        <div class="fld{% if form.discount_value.errors %} has-error{% endif %}" data-discount-field>
+          <label for="{{ form.discount_value.id_for_label }}">Discount</label>
+          <div class="input-group">{{ form.discount_value }}<span class="addon" data-discount-addon>%</span></div>
+          {% for e in form.discount_value.errors %}<p class="err">{{ e }}</p>{% endfor %}
+        </div>
+        <div class="fld{% if form.duration_value.errors or form.duration_unit.errors %} has-error{% endif %}">
+          <label for="{{ form.duration_value.id_for_label }}">Lasts</label>
+          <div class="pair">{{ form.duration_value }}{{ form.duration_unit }}</div>
+          {% for e in form.duration_value.errors %}<p class="err">{{ e }}</p>{% endfor %}
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="fsec">
+    <header class="fsec-head"><span class="fsec-num">3</span><h2>Maintenance fee</h2>
+      <label class="switch">{{ form.has_maintenance }}<span class="track"></span><span class="switch-text" data-maint-text>Charged after the first term</span></label>
+    </header>
+    <div class="fsec-body">
+      <div class="grid-fields four" data-maintenance-only>
+        <div class="fld{% if form.renewal_price.errors %} has-error{% endif %}">
+          <label for="{{ form.renewal_price.id_for_label }}">Maintenance fee</label>
+          <div class="input-group"><span class="addon">{{ CURRENCY }}</span>{{ form.renewal_price }}<span class="addon" data-per-addon>/ year</span></div>
+          {% for e in form.renewal_price.errors %}<p class="err">{{ e }}</p>{% endfor %}
+        </div>
+        <div class="fld{% if form.renewal_duration_value.errors %} has-error{% endif %}">
+          <label for="{{ form.renewal_duration_value.id_for_label }}">Billed every</label>
+          <div class="pair">{{ form.renewal_duration_value }}{{ form.renewal_duration_unit }}</div>
+          {% for e in form.renewal_duration_value.errors %}<p class="err">{{ e }}</p>{% endfor %}
+        </div>
+      </div>
+      <p class="muted no-maint" data-no-maintenance hidden>No maintenance fee. Each renewal repeats the first-term price and length.</p>
+      <div class="price-preview" data-price-preview data-currency="{{ CURRENCY }}"></div>
+    </div>
+  </section>
+
+  <section class="fsec">
+    <header class="fsec-head"><span class="fsec-num">4</span><h2>Plan items</h2></header>
+    <div class="fsec-body">
+      {{ items.management_form }}
+      {% for e in items.non_form_errors %}<p class="err">{{ e }}</p>{% endfor %}
+      <div class="rows" data-formset="items">
+        {% for f in items %}
+        <div class="row-line{% if f.DELETE.value %} is-deleted{% endif %}" data-row>
+          {{ f.id }}
+          <span class="drag-dot">{% include "portal/_icon.html" with name="check" %}</span>
+          <div class="fld grow{% if f.text.errors %} has-error{% endif %}">{{ f.text }}{% for e in f.text.errors %}<p class="err">{{ e }}</p>{% endfor %}</div>
+          <span class="hidden">{{ f.DELETE }}</span>
+          <button type="button" class="icon-btn" data-remove-row aria-label="Remove item">{% include "portal/_icon.html" with name="x" %}</button>
+        </div>
+        {% endfor %}
+      </div>
+      <p class="empty-inline" data-empty-for="items">No items yet.</p>
+      <template id="items-template">
+        <div class="row-line" data-row>
+          {{ items.empty_form.id }}
+          <span class="drag-dot">{% include "portal/_icon.html" with name="check" %}</span>
+          <div class="fld grow">{{ items.empty_form.text }}</div>
+          <span class="hidden">{{ items.empty_form.DELETE }}</span>
+          <button type="button" class="icon-btn" data-remove-row aria-label="Remove item">{% include "portal/_icon.html" with name="x" %}</button>
+        </div>
+      </template>
+      <button type="button" class="btn btn-ghost btn-sm" data-add-row="items">{% include "portal/_icon.html" with name="plus" %}Add item</button>
+    </div>
+  </section>
+
+  <div class="form-actions">
+    <a href="{% url 'portal:plan_list' %}" class="btn btn-ghost">Cancel</a>
+    <button type="submit" class="btn btn-primary">{% if plan %}Save plan{% else %}Create plan{% endif %}</button>
+  </div>
+</form>
+{% endblock %}

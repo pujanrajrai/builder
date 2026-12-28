@@ -1,0 +1,25 @@
+{% load static %}
+{# AI help for one part of the dashboard builder: copy a prompt for any AI assistant, paste its answer back. #}
+<details class="card group mb-6" data-ai-card data-ai-kind="{{ ai_kind }}">
+  <summary class="flex cursor-pointer list-none items-center gap-3 px-4 py-3 [&::-webkit-details-marker]:hidden">
+    <span class="grid size-8 shrink-0 place-items-center rounded-lg bg-fuchsia-50 text-fuchsia-600">{% include "sites/admin/_icon.html" with name="ai" %}</span>
+    <span class="min-w-0 flex-1"><span class="block text-sm font-semibold">Design it with AI</span><span class="block truncate text-xs text-stone-500">Copy a prompt for ChatGPT, Claude or Gemini, then paste its answer here.</span></span>
+    <svg class="size-4 text-stone-400 transition group-open:rotate-180" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
+  </summary>
+  <div class="grid gap-4 border-t border-stone-100 p-4 md:grid-cols-2">
+    <div>
+      <p class="text-sm font-medium">1. Say what you want</p>
+      <textarea class="input mt-1.5 min-h-24 text-sm" placeholder="{{ ai_placeholder }}" data-ai-want></textarea>
+      <button type="button" class="btn-ghost mt-2 py-1.5 text-[13px]" data-ai-copy-prompt>{% include "sites/admin/_icon.html" with name="ai" %}<span>Copy AI prompt</span></button>
+      <p class="mt-1.5 text-xs text-stone-500">The prompt has the rules, the exact format, the limits and this site's forms, screens and files, plus what you have now.</p>
+    </div>
+    <div>
+      <p class="text-sm font-medium">2. Paste the AI's answer</p>
+      <textarea class="input mt-1.5 min-h-24 font-mono text-xs" placeholder="Paste the whole answer: the JSON is found in it" spellcheck="false" data-ai-answer></textarea>
+      <div class="mt-2 flex items-center gap-3"><button type="button" class="btn-primary py-1.5 text-[13px]" data-ai-apply>Use it</button><span class="text-xs" data-ai-status role="status"></span></div>
+      <p class="mt-1.5 text-xs text-stone-500">Nothing is saved until you press Save. Everything is checked again on the server.</p>
+    </div>
+  </div>
+</details>
+{{ ai_prompt|json_script:"ai-prompt-data" }}
+<script src="{% static 'js/aiassist.js' %}" defer></script>

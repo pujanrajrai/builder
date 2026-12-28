@@ -1,0 +1,23 @@
+{% extends "sites/admin/auth_base.html" %}
+{% block title %}Sign in · {{ site_name }}{% endblock %}
+{% block card %}
+<h1 class="text-xl font-semibold tracking-tight">Sign in to your site</h1>
+<p class="mt-1 text-sm text-stone-500">Manage {{ site_name }}.</p>
+{% for e in form.non_field_errors %}
+  <div class="mt-5 rounded-lg bg-red-50 px-3.5 py-2.5 text-sm font-medium text-red-700" role="alert">{{ e }}</div>
+{% endfor %}
+<form method="post" class="mt-6 space-y-4" novalidate>
+  {% csrf_token %}
+  <div>
+    <label for="email" class="mb-1.5 block text-sm font-medium text-stone-700">Email</label>
+    <input id="email" class="input" type="email" name="email" value="{{ form.email.value|default:'' }}" autocomplete="username" required autofocus>
+    {% for e in form.email.errors %}<p class="mt-1.5 text-xs font-medium text-red-600">{{ e }}</p>{% endfor %}
+  </div>
+  <div>
+    <label for="password" class="mb-1.5 block text-sm font-medium text-stone-700">Password</label>
+    <input id="password" class="input" type="password" name="password" autocomplete="current-password" required>
+    {% for e in form.password.errors %}<p class="mt-1.5 text-xs font-medium text-red-600">{{ e }}</p>{% endfor %}
+  </div>
+  <button type="submit" class="btn-primary w-full">Sign in</button>
+</form>
+{% endblock %}

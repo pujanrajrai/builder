@@ -1,0 +1,31 @@
+{% extends "sites/admin/layout.html" %}
+{% block title %}Dashboard · {{ site_name }}{% endblock %}
+{% block page_title %}Dashboard{% endblock %}
+{% block topbar_actions %}{% if dev_mode %}<a href="{% url 'siteadmin:dashboard_design' %}" class="btn-ghost py-2" title="Use the default dashboard, or design your own">{% include "sites/admin/_icon.html" with name="components" %}Design dashboard</a>{% endif %}{% endblock %}
+{% block content %}
+{% with status=tenant.status %}
+{% if not tenant.is_serving %}
+<div class="mb-6 flex gap-3 rounded-xl border border-red-200 bg-red-50 px-4 py-3.5 text-sm text-red-800" role="alert">
+  <svg class="mt-0.5 size-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 8v4M12 16h.01"/></svg>
+  <div><p class="font-semibold">Your website is offline.</p>
+  <p class="mt-0.5">{% if status == "suspended" %}It has been suspended.{% elif status == "no_plan" %}It doesn't have an active plan.{% else %}Your plan expired on {{ tenant.expires_on|date:"F j, Y" }}.{% endif %} Visitors see a "temporarily unavailable" page. Contact us to {% if status == "suspended" %}reactivate it{% else %}renew{% endif %}.</p></div>
+</div>
+{% elif status == "expiring" %}
+<div class="mb-6 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3.5 text-sm text-amber-900" role="status">
+  <span class="font-semibold">Your plan renews soon.</span> It ends on {{ tenant.expires_on|date:"F j, Y" }} ({{ tenant.days_left }} day{{ tenant.days_left|pluralize }} left). Renew to keep your website online.
+</div>
+{% endif %}
+
+<section class="mb-8">
+  <h2 class="text-2xl font-semibold tracking-tight">Welcome back{% if request.user.full_name %}, {{ request.user.full_name }}{% endif %}</h2>
+  <p class="mt-1 text-stone-500">Here's how {{ site_name }} is doing.</p>
+</section>
+
+<div class="grid gap-5 lg:grid-cols-3">
+  {% include "sites/admin/dashboard/_website.html" %}
+  {% include "sites/admin/dashboard/_plan.html" %}
+  {% include "sites/admin/dashboard/_domains.html" %}
+  {% if dev_mode %}{% include "sites/admin/dashboard/_start.html" %}{% endif %}
+  </div>
+{% endwith %}
+{% endblock %}

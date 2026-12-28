@@ -1,0 +1,4 @@
+<section class="card overflow-hidden {{ cls }}">
+  {% if w.title %}<div class="border-b border-stone-100 px-5 py-3"><h3 class="font-semibold">{{ w.title }}</h3></div>{% endif %}
+  <iframe title="{{ w.title|default:'Your own HTML' }}" sandbox="allow-scripts allow-popups" referrerpolicy="no-referrer" class="block w-full border-0" style="height: {{ w.height }}px" data-admin-frame srcdoc="{{ c.doc|force_escape }}"></iframe>
+</section>

@@ -1,0 +1,23 @@
+{% with status=tenant.status %}<!-- Plan -->
+  <section class="card p-6 {{ cls }}">
+    <p class="text-sm font-medium text-stone-500">Plan</p>
+    {% if current %}
+      <p class="mt-2 text-lg font-semibold">{{ current.plan_name }}</p>
+      <p class="mt-1 text-sm text-stone-500">{% if tenant.is_serving %}Active until{% else %}Ended on{% endif %} {{ tenant.expires_on|date:"M j, Y" }}</p>
+      {% if progress is not None %}
+      <div class="mt-5">
+        <div class="h-2 overflow-hidden rounded-full bg-stone-100"><div class="h-full rounded-full {% if status == 'expiring' %}bg-amber-500{% elif tenant.is_serving %}bg-indigo-500{% else %}bg-red-500{% endif %}" style="width: {{ progress }}%"></div></div>
+        <p class="mt-2 text-xs font-medium text-stone-500">{% if tenant.days_left > 0 %}{{ tenant.days_left }} day{{ tenant.days_left|pluralize }} left{% else %}Expired{% endif %}</p>
+      </div>
+      {% endif %}
+      {% if current.plan.items.exists %}
+      <ul class="mt-5 space-y-2 border-t border-stone-100 pt-5 text-sm text-stone-600">
+        {% for item in current.plan.items.all %}<li class="flex gap-2"><svg class="mt-0.5 size-4 shrink-0 text-emerald-600" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 5 5L20 7"/></svg>{{ item.text }}</li>{% endfor %}
+      </ul>
+      {% endif %}
+    {% else %}
+      <p class="mt-2 text-lg font-semibold">No active plan</p>
+      <p class="mt-1 text-sm text-stone-500">Contact us to choose a plan.</p>
+    {% endif %}
+  </section>
+{% endwith %}

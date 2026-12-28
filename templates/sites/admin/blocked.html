@@ -1,0 +1,6 @@
+{% extends "sites/admin/auth_base.html" %}
+{% block title %}Access blocked · {{ site_name }}{% endblock %}
+{% block card %}
+<h1 class="text-xl font-semibold tracking-tight">Access temporarily blocked</h1>
+<p class="mt-2 text-sm text-stone-600">Too many failed sign-in attempts came from your network. Try again after {{ block.blocked_until|date:"H:i" }}.</p>
+{% endblock %}

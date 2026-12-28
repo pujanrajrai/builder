@@ -1,0 +1,14 @@
+{% extends "sites/admin/layout.html" %}
+{% block title %}Safe mode · {{ site_name }}{% endblock %}
+{% block topbar_left %}<h1 class="text-base font-semibold tracking-tight">Your dashboard</h1>{% endblock %}
+{% block content %}
+<div class="card mx-auto max-w-xl p-6 text-center">
+  <h2 class="text-lg font-semibold">Safe mode is on</h2>
+  <p class="mt-1 text-sm text-stone-600">Your own dashboard's code doesn't run for you until you turn safe mode off. Nothing was changed.</p>
+  <div class="mt-5 flex flex-wrap justify-center gap-2">
+    {% if page %}<a href="{% url 'siteadmin:dash_page_edit' page.pk %}" class="btn-ghost">Edit this page</a>{% endif %}
+    <a href="?run=1" class="btn-ghost">Run it once</a>
+    <form method="post" action="{% url 'siteadmin:safe_mode' %}">{% csrf_token %}<input type="hidden" name="on" value="0"><input type="hidden" name="next" value="{{ request.get_full_path }}"><button class="btn-primary">Turn off safe mode</button></form>
+  </div>
+</div>
+{% endblock %}

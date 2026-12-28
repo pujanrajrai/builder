@@ -1,0 +1,39 @@
+{% extends "portal/layout.html" %}
+{% block title %}Sites · Builder admin{% endblock %}
+{% block crumbs %}<h1 class="page-title">Sites</h1>{% endblock %}
+{% block navbar_actions %}<a href="{% url 'portal:site_create' %}" class="btn btn-primary btn-sm">{% include "portal/_icon.html" with name="plus" %}New site</a>{% endblock %}
+{% block content %}
+<div class="toolbar">
+  <form method="get" class="search">
+    {% include "portal/_icon.html" with name="search" %}
+    <input type="search" name="q" value="{{ q }}" placeholder="Search by site, client or domain">
+    {% if status %}<input type="hidden" name="status" value="{{ status }}">{% endif %}
+  </form>
+  <nav class="tabs">{% for value, label in status_filters %}
+    <a href="?{% if q %}q={{ q|urlencode }}&{% endif %}status={{ value }}" class="{% if status == value %}active{% endif %}">{{ label }}</a>{% endfor %}
+  </nav>
+</div>
+
+<section class="card">
+  {% if sites %}
+  <table class="table">
+    <thead><tr><th>Site</th><th>Client</th><th>Plan</th><th>Status</th><th class="num">Expires</th></tr></thead>
+    <tbody>{% for t in sites %}
+      <tr class="row-link" data-href="{% url 'portal:site_detail' t.pk %}">
+        <td><a href="{% url 'portal:site_detail' t.pk %}" class="strong">{{ t.name }}</a>
+          <span class="muted block">{% for d in t.domains.all %}{% if d.kind == "subdomain" %}{{ d.domain }}{% endif %}{% endfor %}{% with n=t.domains.all|length %}{% if n > 1 %} · +{{ n|add:"-1" }} domain{{ n|add:"-1"|pluralize }}{% endif %}{% endwith %}</span></td>
+        <td>{{ t.client.name|default:"—" }}</td>
+        <td>{{ t.plan.name|default:"—" }}</td>
+        <td>{% include "portal/_status.html" %}</td>
+        <td class="num">{% if t.expires_on %}{{ t.expires_on|date:"M j, Y" }}{% else %}—{% endif %}</td>
+      </tr>{% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  <div class="empty">
+    {% if q or status %}<p>No sites match these filters.</p><a href="{% url 'portal:site_list' %}" class="btn btn-ghost btn-sm">Clear filters</a>
+    {% else %}<p>No sites yet. Register your first client's site.</p><a href="{% url 'portal:site_create' %}" class="btn btn-primary btn-sm">{% include "portal/_icon.html" with name="plus" %}New site</a>{% endif %}
+  </div>
+  {% endif %}
+</section>
+{% endblock %}

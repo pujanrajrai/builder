@@ -1,0 +1,63 @@
+{% extends "sites/admin/layout.html" %}
+{% block title %}History · {{ site_name }}{% endblock %}
+{% block topbar_left %}
+<div class="flex min-w-0 items-center gap-2 text-sm">
+  <span class="truncate text-base font-semibold tracking-tight">History</span>
+  <span class="shrink-0 rounded-md bg-stone-100 px-1.5 py-0.5 text-xs font-semibold text-stone-600 tabular-nums">{{ page.paginator.count }}</span>
+</div>
+{% endblock %}
+{% block content %}
+<section class="overflow-hidden rounded-2xl border border-stone-200 bg-white shadow-[0_1px_2px_rgba(0,0,0,.04)]" data-table>
+  <form method="get" class="flex flex-wrap items-center gap-2 border-b border-stone-200 px-3 py-2.5" data-autosubmit>
+    <label class="relative min-w-0 flex-1 sm:max-w-xs">
+      <span class="sr-only">Search</span>
+      <svg class="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-stone-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+      <input type="search" name="q" value="{{ q }}" placeholder="Search what or who…" class="block h-9 w-full rounded-lg border border-stone-300 bg-white pr-3 pl-9 text-sm placeholder:text-stone-400 focus:border-indigo-500 focus:ring-4 focus:ring-indigo-500/15 focus:outline-none">
+    </label>
+    <select name="model" data-filter aria-label="Type" class="h-9 rounded-lg border pr-8 pl-3 text-sm {% if model %}border-indigo-400 bg-indigo-50 font-medium text-indigo-900{% else %}border-stone-300 bg-white{% endif %}">
+      <option value="">Type: All</option>{% for k, v in models %}<option value="{{ k }}" {% if k == model %}selected{% endif %}>Type: {{ v }}</option>{% endfor %}
+    </select>
+    <select name="action" data-filter aria-label="Action" class="h-9 rounded-lg border pr-8 pl-3 text-sm {% if action %}border-indigo-400 bg-indigo-50 font-medium text-indigo-900{% else %}border-stone-300 bg-white{% endif %}">
+      <option value="">Action: All</option>{% for k, v in actions %}<option value="{{ k }}" {% if k == action %}selected{% endif %}>Action: {{ v }}</option>{% endfor %}
+    </select>
+    {% if batch %}<input type="hidden" name="batch" value="{{ batch }}"><span class="rounded-lg bg-indigo-50 px-2.5 py-1.5 text-xs font-medium text-indigo-800">One action / run only</span>{% endif %}
+    {% if filtered %}<a href="{% url 'siteadmin:history' %}" class="h-9 rounded-lg px-2.5 text-sm leading-9 font-medium text-stone-500 hover:bg-stone-100 hover:text-stone-900">Clear</a>{% endif %}
+    <p class="ml-auto hidden text-xs text-stone-500 lg:block">Every change is kept. Open one to see what changed and undo it.</p>
+  </form>
+  <div class="overflow-x-auto">
+    <table class="w-full border-separate border-spacing-0 text-left text-[13.5px] text-stone-700">
+      <thead><tr class="text-[11px] font-semibold tracking-[.06em] text-stone-500 uppercase">
+        <th class="border-b border-stone-200 bg-stone-50 py-2.5 pr-3 pl-4">When</th>
+        <th class="border-b border-stone-200 bg-stone-50 px-3 py-2.5">Action</th>
+        <th class="border-b border-stone-200 bg-stone-50 px-3 py-2.5">What</th>
+        <th class="border-b border-stone-200 bg-stone-50 px-3 py-2.5">Changed</th>
+        <th class="border-b border-stone-200 bg-stone-50 px-3 py-2.5">Who</th>
+        <th class="border-b border-stone-200 bg-stone-50 py-2.5 pr-4 pl-3"><span class="sr-only">Open</span></th>
+      </tr></thead>
+      <tbody>
+        {% for c in page %}
+        <tr class="cursor-pointer hover:bg-stone-50 {% if c.undone_at %}opacity-55{% endif %}" data-href="{% url 'siteadmin:history_detail' c.pk %}">
+          <td class="h-12 border-b border-stone-100 py-0 pr-3 pl-4 whitespace-nowrap tabular-nums" title="{{ c.created_at|date:'l j F Y, H:i:s' }}">{{ c.created_at|date:"M j, Y" }} <span class="text-stone-400">{{ c.created_at|date:"H:i" }}</span></td>
+          <td class="border-b border-stone-100 px-3 whitespace-nowrap">{% include "sites/admin/history/_action.html" with a=c.action label=c.get_action_display %}{% if c.undone_at %} <span class="text-xs text-stone-500">undone</span>{% endif %}</td>
+          <td class="max-w-[22rem] truncate border-b border-stone-100 px-3"><span class="mr-1.5 text-xs text-stone-400">{{ c.get_model_display }}</span><a href="{% url 'siteadmin:history_detail' c.pk %}" class="font-medium text-stone-900 hover:text-indigo-700">{{ c.label }}</a></td>
+          <td class="max-w-[14rem] truncate border-b border-stone-100 px-3 text-xs text-stone-500">{% if c.action == "update" %}{{ c.changed_keys|join:", " }}{% else %}—{% endif %}</td>
+          <td class="max-w-[14rem] truncate border-b border-stone-100 px-3 text-stone-600">{{ c.actor }}{% if c.batch_size > 1 %} <a href="?batch={{ c.batch }}" class="ml-1 rounded bg-stone-100 px-1 text-[11px] font-semibold text-stone-600 hover:bg-stone-200" title="Changes made in the same action or run">+{{ c.batch_size|add:"-1" }}</a>{% endif %}</td>
+          <td class="border-b border-stone-100 py-0 pr-4 pl-3 text-right"><a href="{% url 'siteadmin:history_detail' c.pk %}" class="text-xs font-semibold text-indigo-600 hover:underline">Open</a></td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="6" class="px-6 py-16 text-center"><p class="font-semibold text-stone-900">{% if filtered %}No changes match{% else %}No changes yet{% endif %}</p><p class="mt-1 text-sm text-stone-500">Changes to entries, forms, pages, components and algorithms show up here.</p></td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% if page.has_other_pages %}
+  <div class="flex items-center gap-3 border-t border-stone-200 bg-stone-50/60 px-4 py-2.5 text-[13px] text-stone-500">
+    <span class="tabular-nums"><strong class="text-stone-800">{{ page.start_index }}–{{ page.end_index }}</strong> of <strong class="text-stone-800">{{ page.paginator.count }}</strong></span>
+    <nav class="ml-auto flex gap-1" aria-label="Pages">
+      {% if page.has_previous %}<a class="pg" href="?{% if keep %}{{ keep }}&amp;{% endif %}page={{ page.previous_page_number }}">‹ Newer</a>{% endif %}
+      {% if page.has_next %}<a class="pg" href="?{% if keep %}{{ keep }}&amp;{% endif %}page={{ page.next_page_number }}">Older ›</a>{% endif %}
+    </nav>
+  </div>
+  {% endif %}
+</section>
+{% endblock %}

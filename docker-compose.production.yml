@@ -1,0 +1,138 @@
+# Shared by the dev server and production. APP_ENV (set by scripts/dev.sh or
+# scripts/production.sh) picks the env file and image tag.
+#
+# Network exposure: ONLY nginx publishes ports (80/443). Postgres and Django
+# have no published ports and sit on an internal network that has no route to
+# or from the internet. (Docker-published ports bypass ufw/firewalld, so never
+# add "ports:" to db/web.)
+
+x-hardened: &hardened
+  security_opt:
+    - no-new-privileges:true
+  restart: unless-stopped
+  logging:
+    driver: json-file
+    options: { max-size: "10m", max-file: "5" }
+
+x-django: &django
+  <<: *hardened
+  image: builder-web:${APP_ENV:-production}
+  env_file: .envs/.${APP_ENV:-production}
+  read_only: true
+  tmpfs:
+    - /tmp
+  cap_drop: [ALL]
+
+services:
+  db:
+    <<: *hardened
+    image: postgres:16-alpine
+    env_file: .envs/.${APP_ENV:-production}
+    environment:
+      POSTGRES_INITDB_ARGS: "--auth-host=scram-sha-256"
+      POSTGRES_HOST_AUTH_METHOD: scram-sha-256
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    networks: [backend]
+    shm_size: 256m
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  # One-off release step (migrations). Run by the deploy script.
+  migrate:
+    <<: *django
+    build:
+      context: .
+      dockerfile: docker/production/django/Dockerfile
+    command: /migrate.sh
+    restart: "no"
+    profiles: ["release"]
+    networks: [backend]
+    depends_on:
+      db:
+        condition: service_healthy
+
+  web:
+    <<: *django
+    env_file: [".envs/.${APP_ENV:-production}", ".envs/.${APP_ENV:-production}.sandbox"]
+    volumes:
+      - media:/app/media
+      - sandbox_socket:/run/sandbox
+    stop_grace_period: 35s
+    networks: [backend, frontend]
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "python -c \"import urllib.request,os; urllib.request.urlopen(urllib.request.Request('http://127.0.0.1:8000/health/', headers={'Host': os.environ['PLATFORM_DOMAIN'], 'X-Forwarded-Proto': 'https'}))\""]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+      start_interval: 2s
+
+  # Runs owner-written algorithms (see sandbox/runner.py). NO network at all: the web app
+  # talks to it through a socket file on the sandbox_socket volume, shared only with web.
+  # It never gets the database password or Django secrets (its env file holds only the token).
+  sandbox:
+    image: builder-sandbox:${APP_ENV:-production}
+    build:
+      context: .
+      dockerfile: sandbox/Dockerfile
+    env_file: .envs/.${APP_ENV:-production}.sandbox
+    network_mode: none
+    read_only: true
+    cap_drop: [ALL]
+    cap_add: [SETUID, SETGID, CHOWN, KILL]   # switch to the per-run users, stop them, own the socket
+    security_opt:
+      - no-new-privileges:true
+    pids_limit: 64
+    mem_limit: 1g
+    cpus: 2
+    ipc: private
+    volumes:
+      - sandbox_socket:/run/sandbox
+    restart: unless-stopped
+
+  nginx:
+    <<: *hardened
+    image: nginx:1.27-alpine
+    read_only: true
+    tmpfs:
+      - /var/cache/nginx
+      - /var/run
+      - /etc/nginx/conf.d
+    cap_drop: [ALL]
+    cap_add: [CHOWN, SETUID, SETGID, NET_BIND_SERVICE]
+    environment:
+      NGINX_MAX_BODY_SIZE: 25m
+    volumes:
+      - ./docker/production/nginx/templates:/etc/nginx/templates:ro
+      - ./docker/production/nginx/nginx.conf:/etc/nginx/nginx.conf:ro
+      - ./docker/production/nginx/certs:/etc/nginx/certs:ro
+      - media:/app/media:ro
+    ports:
+      # Set *_BIND=127.0.0.1 if a cloud load balancer / tunnel sits in front.
+      - "${HTTP_BIND:-0.0.0.0}:${HTTP_PORT:-80}:80"
+      - "${HTTPS_BIND:-0.0.0.0}:${HTTPS_PORT:-443}:443"
+    networks: [frontend]
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1/nginx-health || exit 1"]
+      interval: 10s
+      timeout: 3s
+      retries: 3
+
+networks:
+  # internal: no internet access in or out; only db <-> web/migrate.
+  backend:
+    internal: true
+  # nginx <-> web; also gives web outbound access (email, APIs).
+  frontend:
+
+volumes:
+  postgres_data:
+  media:
+  sandbox_socket:

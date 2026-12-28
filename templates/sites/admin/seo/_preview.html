@@ -1,0 +1,9 @@
+<div class="rounded-xl bg-white p-4 ring-1 ring-stone-200" data-serp data-title-from="{{ title_from }}" data-desc-from="{{ desc_from }}" data-site-from="{{ site_from }}" data-path-from="{{ path_from }}" data-base="{{ base }}" data-suffix="{{ suffix }}" data-desc-fallback="{{ desc_fallback }}" data-title-fallback="{{ title_fallback }}">
+  <p class="mb-2 text-[11px] font-semibold tracking-wider text-stone-400 uppercase">{{ heading|default:"In Google" }}</p>
+  <div class="flex items-center gap-2.5">
+    <span class="grid size-7 shrink-0 place-items-center overflow-hidden rounded-full bg-stone-100 ring-1 ring-stone-200"{% if live_favicon %} data-serp-favicon data-letter="/favicon.svg"{% endif %}>{% if favicon %}<img src="{{ favicon }}" alt="" class="size-[18px] object-contain">{% else %}<svg class="size-3.5 text-stone-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></svg>{% endif %}</span>
+    <div class="min-w-0 leading-tight"><p class="truncate text-[13px] text-stone-800" data-serp-site>{{ site_name }}</p><p class="truncate text-xs text-stone-500" data-serp-url>{{ url }}</p></div>
+  </div>
+  <p class="mt-1.5 line-clamp-2 text-lg leading-snug text-[#1a0dab]" data-serp-title>{{ title }}</p>
+  <p class="mt-0.5 line-clamp-3 text-[13px] leading-snug text-stone-600" data-serp-desc>{{ description|default:"Google will pick some text from the page." }}</p>
+</div>

@@ -1,0 +1,15 @@
+{% load static %}<!DOCTYPE html>
+<html lang="en" class="h-full">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}{{ site_name }}{% endblock %}</title>
+  <link rel="icon" href="/favicon.ico">
+  <meta name="description" content="{% block description %}{{ site_name }}{% endblock %}">
+  {% block robots %}{% endblock %}
+  <link rel="stylesheet" href="{% static 'css/tailwind.css' %}">
+</head>
+<body class="h-full bg-stone-50 font-sans text-stone-900 antialiased">
+{% block body %}{% endblock %}
+</body>
+</html>

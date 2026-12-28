@@ -1,0 +1,22 @@
+{% extends "portal/auth_base.html" %}
+{% block title %}Admin sign in · Builder{% endblock %}
+{% block card %}
+<h1>Admin sign in</h1>
+<p class="sub">Super admin access only.</p>
+{% for e in form.non_field_errors %}<div class="alert alert-error">{{ e }}</div>{% endfor %}
+<form method="post" novalidate>
+  {% csrf_token %}
+  <div class="field">
+    <label for="{{ form.email.id_for_label }}">Email</label>
+    {{ form.email }}
+    {% for e in form.email.errors %}<div class="err">{{ e }}</div>{% endfor %}
+  </div>
+  <div class="field">
+    <label for="{{ form.password.id_for_label }}">Password</label>
+    {{ form.password }}
+    {% for e in form.password.errors %}<div class="err">{{ e }}</div>{% endfor %}
+  </div>
+  <button type="submit" class="btn btn-primary btn-block">Continue</button>
+</form>
+<div class="auth-foot"><a href="/">&larr; Back to site</a><span>Step 1 of 2</span></div>
+{% endblock %}

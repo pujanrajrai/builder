@@ -1,0 +1,14 @@
+{% if field.widget_type == "checkbox" %}
+<div class="fld fld-check{% if wide %} span-2{% endif %}{% if full %} full{% endif %}">
+  <label class="check">{{ field }} <span>{{ field.label }}</span></label>
+  {% if field.help_text %}<p class="hint">{{ field.help_text }}</p>{% endif %}
+  {% for e in field.errors %}<p class="err">{{ e }}</p>{% endfor %}
+</div>
+{% else %}
+<div class="fld{% if field.errors %} has-error{% endif %}{% if wide %} span-2{% endif %}{% if full %} full{% endif %}">
+  <label for="{{ field.id_for_label }}">{{ field.label }}{% if not field.field.required %} <span class="opt">Optional</span>{% endif %}</label>
+  {{ field }}
+  {% if field.help_text and not nohint %}<p class="hint">{{ field.help_text }}</p>{% endif %}
+  {% for e in field.errors %}<p class="err">{{ e }}</p>{% endfor %}
+</div>
+{% endif %}

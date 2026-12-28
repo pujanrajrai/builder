@@ -1,0 +1,104 @@
+{% extends "sites/admin/layout.html" %}
+{% load static %}
+{% block title %}{% if obj %}{{ obj.name }}{% else %}New form{% endif %} · Forms · {{ site_name }}{% endblock %}
+{% block topbar_left %}
+<div class="flex min-w-0 items-center gap-2 text-sm">
+  <a href="{% url 'siteadmin:forms' %}" class="shrink-0 font-medium text-stone-500 hover:text-stone-900">Forms</a>
+  <span class="text-stone-300">/</span>
+  <span class="truncate text-base font-semibold tracking-tight">{% if obj %}{{ obj.name }}{% else %}New form{% endif %}</span>
+</div>
+{% endblock %}
+{% block topbar_actions %}
+{% if obj %}<a href="{% url 'siteadmin:entries' obj.pk %}" class="btn-ghost hidden py-2 sm:inline-flex">Entries <span class="text-stone-400">{{ entry_count }}</span></a>{% endif %}
+<span class="hidden rounded-full bg-amber-100 px-2.5 py-1 text-xs font-semibold text-amber-800" data-unsaved>Unsaved changes</span>
+<button type="submit" form="form-builder" class="btn-primary py-2">{% if obj %}Save form{% else %}Create form{% endif %}</button>
+{% endblock %}
+
+{% block content %}
+<form id="form-builder" method="post" novalidate data-form-builder>
+  {% csrf_token %}
+  <input type="hidden" name="schema" value="{{ schema_json }}" data-schema>
+  <input type="hidden" name="admin" value="{{ admin_json }}" data-admin>
+  <div class="mb-5 hidden rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm font-medium text-red-800" role="alert" data-save-blocked></div>
+  {% if errors.fields %}<div class="mb-5 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm font-medium text-red-800" role="alert">{{ errors.fields }}</div>{% endif %}
+
+  <div class="grid gap-5 xl:grid-cols-[minmax(0,1fr)_380px]">
+    <div class="space-y-5">
+      <!-- form details -->
+      <section class="card p-5">
+        <div class="grid gap-4 md:grid-cols-2">
+          <div>
+            <label for="f-name" class="mb-1.5 block text-sm font-medium text-stone-700">Form name</label>
+            <input id="f-name" name="name" class="input {% if errors.name %}border-red-400{% endif %}" value="{% if v %}{{ v.name }}{% else %}{{ obj.name|default:'' }}{% endif %}" placeholder="Contact us" required data-form-name>
+            {% if errors.name %}<p class="mt-1.5 text-xs font-medium text-red-600">{{ errors.name }}</p>{% endif %}
+          </div>
+          <div>
+            <label for="f-slug" class="mb-1.5 block text-sm font-medium text-stone-700">Form ID</label>
+            <input id="f-slug" name="slug" class="input font-mono text-sm {% if errors.slug %}border-red-400{% endif %}" value="{% if v %}{{ v.slug }}{% else %}{{ obj.slug|default:'' }}{% endif %}" placeholder="contact-us" spellcheck="false" data-form-slug {% if obj %}data-locked{% endif %}>
+            {% if errors.slug %}<p class="mt-1.5 text-xs font-medium text-red-600">{{ errors.slug }}</p>{% else %}<p class="mt-1.5 text-xs text-stone-500">{% if obj %}Pages use this ID. Changing it breaks <code class="font-mono">&lt;x-form&gt;</code> tags already placed.{% else %}Used to place the form on a page.{% endif %}</p>{% endif %}
+          </div>
+          <div class="md:col-span-2">
+            <label for="f-desc" class="mb-1.5 block text-sm font-medium text-stone-700">Description <span class="font-normal text-stone-400">(only you see this)</span></label>
+            <input id="f-desc" name="description" class="input" value="{% if v %}{{ v.description }}{% else %}{{ obj.description|default:'' }}{% endif %}" placeholder="What this form is for">
+          </div>
+        </div>
+      </section>
+
+      <!-- fields, as code -->
+      <section class="card overflow-hidden">
+        <div class="flex flex-wrap items-center gap-3 border-b border-stone-200 px-5 py-3">
+          <h2 class="font-semibold">Fields</h2>
+          <span data-code-msg aria-live="polite"></span>
+          <span class="ml-auto hidden text-xs text-stone-400 sm:inline">⌘S to save</span>
+        </div>
+        <textarea class="block w-full resize-y bg-[#0f1117] px-5 py-4 font-mono text-[13px] leading-6 text-stone-100 caret-white focus:outline-none" spellcheck="false" autocapitalize="off" autocomplete="off" wrap="off" aria-label="Fields, written like a Django model" data-code></textarea>
+        <p class="hidden border-t border-amber-200 bg-amber-50 px-5 py-2 text-xs font-medium text-amber-800 [&:not(:empty)]:block" data-code-notes></p>
+      </section>
+    </div>
+
+    <!-- settings -->
+    <aside class="space-y-5">
+      <section class="card p-5">
+        <h2 class="font-semibold">Settings</h2>
+        <div class="mt-4 space-y-4">
+          {% include "sites/admin/forms/_switch.html" with name="accept_submissions" label="Accept submissions from the website" help="Off: only you can add entries here in the admin. Use for blog posts or services." checked=toggles.accept_submissions %}
+          {% include "sites/admin/forms/_switch.html" with name="public_entries" label="Show entries publicly" help="On: entries you publish can be shown on the site, with only the fields you mark Public. Off: entries are never shown on the site." checked=toggles.public_entries %}
+        </div>
+      </section>
+
+      <section class="card p-5 text-xs text-stone-600">
+        <h2 class="text-sm font-semibold text-stone-900">Field types</h2>
+        <dl class="mt-3 space-y-1.5 font-mono text-[11.5px]">
+          <div><dt class="inline text-stone-900">CharField</dt><dd class="inline text-stone-500">(max_length=200)</dd></div>
+          <div><dt class="inline text-stone-900">TextField</dt><dd class="inline text-stone-500">()</dd> · <dt class="inline text-stone-900">RichTextField</dt><dd class="inline text-stone-500">()</dd></div>
+          <div><dt class="inline text-stone-900">SlugField</dt><dd class="inline text-stone-500">(unique=True)</dd></div>
+          <div><dt class="inline text-stone-900">IntegerField</dt><dd class="inline text-stone-500">(min_value=0)</dd> · <dt class="inline text-stone-900">DecimalField</dt><dd class="inline text-stone-500">()</dd></div>
+          <div><dt class="inline text-stone-900">EmailField</dt> · <dt class="inline text-stone-900">PhoneField</dt> · <dt class="inline text-stone-900">URLField</dt></div>
+          <div><dt class="inline text-stone-900">DateField</dt> · <dt class="inline text-stone-900">BooleanField</dt><dd class="inline text-stone-500">(default=True)</dd></div>
+          <div><dt class="inline text-stone-900">ChoiceField</dt><dd class="inline text-stone-500">(choices=["A", "B"])</dd></div>
+          <div><dt class="inline text-stone-900">MultipleChoiceField</dt><dd class="inline text-stone-500">(choices=[…])</dd></div>
+          <div><dt class="inline text-stone-900">ForeignKey</dt><dd class="inline text-stone-500">("form-id")</dd></div>
+          <div><dt class="inline text-stone-900">ManyToManyField</dt><dd class="inline text-stone-500">("form-id")</dd></div>
+          <div><dt class="inline text-stone-900">ImageField</dt> · <dt class="inline text-stone-900">FileField</dt> <dd class="inline font-sans text-stone-400">(from Files)</dd></div>
+        </dl>
+        <h3 class="mt-4 text-sm font-semibold text-stone-900">Data table <span class="font-mono font-normal text-stone-500">class Admin:</span></h3>
+        <p class="mt-1.5 font-mono text-[11.5px] leading-5">list_display = ["title", "created_at"]<br>list_filter = ["status"]<br>search_fields = ["title"]<br>ordering = ["-created_at"]<br>list_per_page = 20 <span class="font-sans text-stone-400">(10, 20, 50 or 100)</span></p>
+        <h3 class="mt-4 text-sm font-semibold text-stone-900">Options</h3>
+        <p class="mt-1.5 font-mono text-[11.5px] leading-5">verbose_name="Label", required=True, public=True, unique=True, default=…, max_length, min_value, max_value</p>
+        <p class="mt-3 leading-5"><code class="font-mono">public=True</code> lets a field appear on the site (only if entries are shown publicly). The name on the left is the input's <code class="font-mono">name=""</code> in your HTML.</p>
+        {% if link_forms %}<p class="mt-3 leading-5">Form IDs you can link to: {% for x in link_forms %}<code class="font-mono text-stone-900">"{{ x.slug }}"</code>{% if not forloop.last %}, {% endif %}{% endfor %}</p>{% endif %}
+      </section>
+
+      {% if obj %}
+      <button type="submit" form="delete-form" class="w-full rounded-lg px-3 py-2 text-sm font-semibold text-red-600 hover:bg-red-50">Delete form</button>
+      {% endif %}
+    </aside>
+  </div>
+</form>
+{% if obj %}<form id="delete-form" method="post" action="{% url 'siteadmin:form_delete' obj.pk %}" data-confirm="Delete “{{ obj.name }}” and all {{ entry_count }} entr{{ entry_count|pluralize:'y,ies' }}? This can't be undone.">{% csrf_token %}</form>{% endif %}
+
+{{ existing_keys|json_script:"existing-keys" }}
+{{ type_names|json_script:"type-names" }}
+{{ link_forms|json_script:"link-forms" }}
+<script src="{% static 'js/formbuilder.js' %}" defer></script>
+{% endblock %}
