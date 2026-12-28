@@ -13,6 +13,8 @@ BLOCKED_ATTRS = frozenset({
     "gi_frame", "gi_code", "gi_yieldfrom", "cr_frame", "cr_code", "cr_await", "ag_frame", "ag_code", "ag_await",
     "f_globals", "f_locals", "f_builtins", "f_back", "f_code", "f_trace", "tb_frame", "tb_next",
     "co_code", "co_consts", "co_names", "mro", "format_map",
+    # str.format / str.format_map read attributes named in a string: "{0.__class__}".format(x)
+    "format",
 })
 MAX_CODE = 50_000
 
@@ -37,6 +39,8 @@ def check(code):
     tree = ast.parse(code, "<algorithm>", "exec")
     for node in ast.walk(tree):
         line = getattr(node, "lineno", None)
+        if isinstance(node, ast.Attribute) and node.attr == "format":
+            raise PolicyError("“.format()” is not allowed in algorithms: use an f-string, like f\"{name} has {n}\".", line)
         if isinstance(node, ast.Attribute) and not name_ok(node.attr):
             raise PolicyError(f"“.{node.attr}” is not allowed in algorithms.", line)
         if isinstance(node, ast.Name) and node.id.startswith("__") and node.id not in SAFE_DUNDERS:

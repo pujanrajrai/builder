@@ -169,12 +169,38 @@ class _ModuleView:
         return f"<module {self.__name__!r}>"
 
 
+def _checked_names(names):
+    for n in names:
+        if not isinstance(n, str) or not all(name_ok(part) for part in n.split(".")):
+            raise PermissionError(f"attribute {n!r} is not allowed")
+
+
+def _attrgetter(*names):
+    _checked_names(names)
+    return operator.attrgetter(*names)
+
+
+def _methodcaller(name, *args, **kwargs):
+    _checked_names([name])
+    return operator.methodcaller(name, *args, **kwargs)
+
+
+# helpers that reach attributes by a name in a string get the same check as getattr();
+# string.Formatter (str.format by another name) is left out
+_REPLACE = {"operator": {"attrgetter": _attrgetter, "methodcaller": _methodcaller}}
+_DROP = {"string": {"Formatter"}}
+
 _VIEWS = {}
 
 
 def _view(name):
     if name not in _VIEWS:
-        _VIEWS[name] = _ModuleView(ALLOWED_MODULES[name])
+        view = _ModuleView(ALLOWED_MODULES[name])
+        for k, v in _REPLACE.get(name, {}).items():
+            object.__setattr__(view, k, v)
+        for k in _DROP.get(name, ()):
+            object.__delattr__(view, k)
+        _VIEWS[name] = view
     return _VIEWS[name]
 
 

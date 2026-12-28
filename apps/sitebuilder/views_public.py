@@ -276,8 +276,13 @@ def algorithm_run(request, slug):
         return reply(404, {"ok": False, "error": "Not found."})
     # A sandboxed preview (or any opaque origin) sends Origin: null. Its page code is not trusted
     # to act as the admin, even if the browser attached the session cookie: it runs as a visitor.
+    # A link or page on another site (other client sites included: they share the platform's domain,
+    # so the browser calls them "same-site") must not run it as the admin either: a GET can change
+    # data, and the browser attaches the session cookie to a top-level link. Only this site's own
+    # pages (same-origin) or the address typed in (none) act as the signed-in person.
+    from_elsewhere = request.headers.get("Sec-Fetch-Site", "") in ("cross-site", "same-site")
     signed_in = (request.user.is_authenticated and request.user.is_active
-                 and request.headers.get("Origin") != "null")
+                 and request.headers.get("Origin") != "null" and not from_elsewhere)
     if algo.login_required and not signed_in:
         return reply(401, {"ok": False, "error": "Sign in to use this."})
     if request.method == "POST":

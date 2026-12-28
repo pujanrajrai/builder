@@ -96,3 +96,58 @@ class ErrorLogTests(Base):
         r = self.site("get", f"/admin/components/{c.pk}/")
         self.assertEqual(r.status_code, 200)
         self.assertIn("Site header", r.content.decode())
+
+
+class SecurityReviewTests(Base):
+    """Findings of the security review of the first commit, kept fixed."""
+
+    def test_admin_login_redirect_stays_on_this_site(self):
+        from django.test import RequestFactory
+
+        from apps.portal.views import admin_login_redirect
+
+        user = mock.Mock(is_authenticated=True, is_superuser=True)
+        for nxt, where in (("https://evil.example/", "/"), ("//evil.example/x", "/"), ("/ops/sites/", "/ops/sites/")):
+            req = RequestFactory().get("/admin/login/", {"next": nxt}, HTTP_HOST="localhost")
+            req.user = user
+            with self.settings(ALLOWED_HOSTS=["localhost"], ROOT_URLCONF="config.urls.public"):
+                loc = admin_login_redirect(req)["Location"]
+            self.assertFalse(loc.startswith(("https://evil", "//evil")), loc)
+            if where != "/":
+                self.assertEqual(loc, where)
+
+    def test_sandbox_policy_refuses_format_strings(self):
+        from sandbox.policy import PolicyError, check
+
+        for code in ('x = ("{0." + "_" + "_class__}").format(1)', 'x = str.format("{0}", 1)', 'f = "{}".format'):
+            with self.assertRaises(PolicyError, msg=code):
+                check(code)
+        check('n = 3\nx = f"{n} items"')  # f-strings still work
+
+    def test_sandbox_attrgetter_checks_names(self):
+        import importlib.util
+        import pathlib
+
+        # child.py locks the process when run; here we only load its helpers
+        src = pathlib.Path("sandbox/child.py").read_text().split("# ---------------------------------------------------------------- the lock")[0]
+        ns = {"__file__": str(pathlib.Path("sandbox/child.py").resolve())}
+        exec(compile(src, "child.py", "exec"), ns)
+        op = ns["_view"]("operator")
+        with self.assertRaises(PermissionError):
+            op.attrgetter("__class__")
+        with self.assertRaises(PermissionError):
+            op.attrgetter("real.__class__")
+        with self.assertRaises(PermissionError):
+            op.methodcaller("__reduce__")
+        self.assertEqual(op.attrgetter("real")(3), 3)
+        self.assertFalse(hasattr(ns["_view"]("string"), "Formatter"))
+
+    def test_links_from_other_sites_dont_run_algorithms_as_the_admin(self):
+        with schema_context(SCHEMA):
+            from apps.sitebuilder.models import Algorithm
+
+            Algorithm.objects.create(name="Admin only", slug="admin-only", code="result = 1", login_required=True)
+        with self.settings(ALLOWED_HOSTS=["*"], ROOT_URLCONF="config.urls.tenant"):
+            for site in ("cross-site", "same-site"):
+                r = self.client.get("/run/admin-only/", HTTP_HOST=self.HOST, HTTP_SEC_FETCH_SITE=site)
+                self.assertEqual(r.status_code, 401, site)

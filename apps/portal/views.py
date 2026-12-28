@@ -138,5 +138,10 @@ def logout_view(request):
 def admin_login_redirect(request, extra_context=None):
     """Replaces django.contrib.admin's login so the OTP step can't be bypassed."""
     if request.user.is_authenticated and request.user.is_superuser:
-        return redirect(request.GET.get("next") or "admin:index")
+        from django.utils.http import url_has_allowed_host_and_scheme
+
+        nxt = request.GET.get("next", "")
+        if nxt and url_has_allowed_host_and_scheme(nxt, allowed_hosts={request.get_host()}, require_https=request.is_secure()):
+            return redirect(nxt)
+        return redirect("admin:index")
     return redirect("portal:login")
