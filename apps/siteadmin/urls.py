@@ -13,7 +13,7 @@ class KindConverter:
 
 register_converter(KindConverter, "kind")
 
-from . import views, views_algorithms as al, views_builder as b, views_forms as fm, views_history as h, views_seo as seo, views_secrets as sec, views_errors as err, views_dashboard, views_dash as dash
+from . import views, views_algorithms as al, views_builder as b, views_forms as fm, views_history as h, views_seo as seo, views_secrets as sec, views_errors as err, views_support as sup, views_dashboard, views_dash as dash
 
 app_name = "siteadmin"
 
@@ -47,6 +47,8 @@ urlpatterns = [
     path("login/", views.login_view, name="login"),
     path("logout/", views.logout_view, name="logout"),
     path("account/password/", views.password_view, name="password"),
+    path("account/support/", sup.support_access, name="support_access"),
+    path("support/<str:token>/", sup.support_enter, name="support_enter"),
     # Website
     path("pages/", b.page_list, name="pages"),
     path("pages/new/", b.page_edit, name="page_new"),

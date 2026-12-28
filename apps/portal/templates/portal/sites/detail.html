@@ -60,6 +60,15 @@
     </section>
 
     <section class="card">
+      <header class="card-head"><h2>Support access</h2>
+        {% if support_access %}<span class="pill pill-accent">Allowed until {{ support_access.expires_at|date:"M j, H:i" }}</span>{% else %}<span class="pill">Not allowed</span>{% endif %}</header>
+      <p class="hint">Open this site's admin without its password, while the site's own admin allows it (their admin &gt; Support access). You see what they see; it's recorded in their History.</p>
+      {% if support_access %}<form method="post" action="{% url 'portal:site_support_open' tenant.pk %}" target="_blank">{% csrf_token %}<button class="btn btn-primary btn-sm" type="submit">Open site admin</button></form>
+      {% else %}<p class="muted">Ask the site's admin to turn on support access for as long as you need.</p>{% endif %}
+      {% if support_visits %}<ul class="list">{% for v in support_visits %}<li class="muted">{{ v.staff_email }} · {{ v.started_at|date:"M j, H:i" }}</li>{% endfor %}</ul>{% endif %}
+    </section>
+
+    <section class="card">
       <header class="card-head"><h2>Site logins</h2><button type="button" class="link" data-toggle-panel="login">Add or reset login</button></header>
       {% if site_admin_url %}<p class="login-url">Clients sign in at <a href="{{ site_admin_url }}" target="_blank" rel="noopener" class="link">{{ site_admin_url }}</a></p>{% endif %}
       <ul class="list">{% for u in logins %}

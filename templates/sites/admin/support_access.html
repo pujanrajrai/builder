@@ -1,0 +1,31 @@
+{% extends "sites/admin/layout.html" %}
+{% block title %}Support access · {{ site_name }}{% endblock %}
+{% block page_title %}Support access{% endblock %}
+{% block content %}
+<p class="mb-5 max-w-3xl text-sm text-stone-500">Let the platform's support team open your admin to help you, without sharing your password. They see what you see (private secrets stay hidden from them too), can't change passwords, and every change they make is in <a class="font-medium text-indigo-600 hover:underline" href="{% url 'siteadmin:history' %}?q=support">History</a>, marked as support. It switches itself off when the time is up, and you can switch it off any time.</p>
+<section class="card mb-5 p-5">
+  {% if access %}
+  <div class="flex flex-wrap items-center gap-3">
+    <span class="rounded-full bg-emerald-50 px-2.5 py-1 text-xs font-semibold text-emerald-700">On</span>
+    <p class="text-sm text-stone-700">Support can open your admin until <strong>{{ access.expires_at|date:"j M, H:i" }}</strong> ({{ access.expires_at|timeuntil }} left). Turned on by {{ access.granted_by }}.</p>
+    <form method="post" class="ml-auto">{% csrf_token %}<input type="hidden" name="action" value="off"><button class="btn-ghost py-2 text-red-600 hover:bg-red-50">Turn off now</button></form>
+  </div>
+  {% else %}
+  <form method="post" class="flex flex-wrap items-end gap-3">{% csrf_token %}
+    <div><label for="hours" class="mb-1.5 block text-sm font-medium text-stone-700">Let support in for</label>
+      <select id="hours" name="hours" class="input w-auto">{% for h, label in durations %}<option value="{{ h }}" {% if h == 4 %}selected{% endif %}>{{ label }}</option>{% endfor %}</select></div>
+    <button class="btn-primary py-2">Turn on support access</button>
+    <p class="w-full text-xs text-stone-500">Off now: nobody from the platform can open your admin.</p>
+  </form>
+  {% endif %}
+</section>
+<section class="card overflow-hidden">
+  <h2 class="border-b border-stone-200 px-5 py-3 font-semibold">Support visits</h2>
+  <ul class="divide-y divide-stone-100 text-sm">
+    {% for v in visits %}<li class="flex flex-wrap gap-2 px-5 py-3"><span class="font-medium">{{ v.staff_email }}</span><span class="text-stone-500">opened your admin {{ v.started_at|date:"j M Y, H:i" }}</span><a class="ml-auto text-xs font-semibold text-indigo-600 hover:underline" href="{% url 'siteadmin:history' %}?q={{ support_actor_prefix|add:v.staff_email|urlencode }}">Changes they made</a></li>
+    {% empty %}<li class="px-5 py-4 text-stone-500">No support visits yet.</li>{% endfor %}
+  </ul>
+  {% if grants %}<h2 class="border-t border-b border-stone-200 px-5 py-3 font-semibold">When it was on</h2>
+  <ul class="divide-y divide-stone-100 text-xs text-stone-600">{% for g in grants %}<li class="px-5 py-2">{{ g.granted_at|date:"j M Y, H:i" }} → {% if g.revoked_at %}turned off {{ g.revoked_at|date:"j M, H:i" }} by {{ g.revoked_by }}{% else %}{{ g.expires_at|date:"j M, H:i" }}{% endif %} · by {{ g.granted_by }}</li>{% endfor %}</ul>{% endif %}
+</section>
+{% endblock %}

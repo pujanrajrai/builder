@@ -83,6 +83,7 @@
 
       <p class="px-3 pt-5 pb-1 text-[11px] font-semibold tracking-wider text-stone-400 uppercase collapsed:hidden">Account</p>
       {% url 'siteadmin:password' as u %}{% include "sites/admin/_nav_single.html" with href=u label="Password" icon="lock" active=nav_account %}
+      {% if not support_session %}{% url 'siteadmin:support_access' as u %}{% include "sites/admin/_nav_single.html" with href=u label="Support access" icon="shield" active=False %}{% endif %}
     </nav>
     <div class="shrink-0 space-y-0.5 border-t border-stone-100 px-3 py-2">
       {% include "sites/admin/_nav_single.html" with href=site_url|default:"/" label="Visit site" icon="external" external=True %}

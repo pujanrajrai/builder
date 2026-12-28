@@ -70,7 +70,9 @@ def _rows_from_post(post, existing):
 @require_http_methods(["GET", "POST"])
 def secret_edit(request, pk=None):
     obj = get_object_or_404(Secret.objects.prefetch_related("fields"), pk=pk) if pk else None
-    actor = request.user.email
+    from .views_support import actor as _actor
+
+    actor = _actor(request)
     errors, posted = [], None
     if request.method == "POST":
         name = request.POST.get("name", "").strip()[:120]
@@ -172,7 +174,9 @@ def _save(obj, name, code, description, rows, actor):
 def secret_delete(request, pk):
     obj = get_object_or_404(Secret, pk=pk)
     with transaction.atomic():
-        secrets.log(obj.pk, obj.name, ChangeLog.DELETE, secrets.snapshot(obj), None, request.user.email)
+        from .views_support import actor
+
+        secrets.log(obj.pk, obj.name, ChangeLog.DELETE, secrets.snapshot(obj), None, actor(request))
         obj.delete()
     messages.success(request, f"“{obj.name}” deleted. Code that used it gets nothing now.")
     return redirect("siteadmin:secrets")

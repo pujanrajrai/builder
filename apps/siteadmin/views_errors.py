@@ -39,6 +39,8 @@ def error_resolve(request, pk=None):
     if pk is not None:
         get_object_or_404(_mine(request), pk=pk)
         qs = qs.filter(pk=pk)
-    n = qs.update(resolved_at=timezone.now(), resolved_by=request.user.email[:254])
+    from .views_support import actor
+
+    n = qs.update(resolved_at=timezone.now(), resolved_by=actor(request)[:254])
     messages.success(request, f"Marked {n} as fixed. If it happens again, it comes back here.")
     return redirect("siteadmin:errors")

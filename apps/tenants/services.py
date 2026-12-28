@@ -40,6 +40,10 @@ def _save_custom_domains(tenant, domains):
 
 def save_login(tenant, email, password, full_name=""):
     """Create or update a login inside the site's own schema. Returns created?"""
+    from apps.portal.support import support_email
+
+    if email.strip().lower() == support_email():
+        raise ValueError("That is the support login: it has no password, by design.")
     User = get_user_model()
     with schema_context(tenant.schema_name):
         user = User.objects.filter(email__iexact=email).first()
@@ -56,7 +60,10 @@ def save_login(tenant, email, password, full_name=""):
 def list_logins(tenant):
     User = get_user_model()
     with schema_context(tenant.schema_name):
-        return list(User.objects.order_by("date_joined").values("email", "full_name", "last_login", "date_joined"))
+        from apps.portal.support import support_email
+
+        return list(User.objects.exclude(email=support_email()).order_by("date_joined")
+                    .values("email", "full_name", "last_login", "date_joined"))
 
 
 def create_tenant(*, site, client, contacts, custom_domains, plan, starts_on, owner, user=None):

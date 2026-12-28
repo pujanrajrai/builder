@@ -26,7 +26,7 @@ def _ctx(request, **extra):
 
     from .devmode import dashboard_only
 
-    ctx = {**site_context(request), "tenant": request.tenant, "dev_mode": developer_on(request), "dash_only": dashboard_only(request)}
+    ctx = {**site_context(request), "tenant": request.tenant, "support_session": getattr(request, "support", None), "dev_mode": developer_on(request), "dash_only": dashboard_only(request)}
     if "site_url" not in extra and request.user.is_authenticated:
         domains = _domains(request)
         ctx["site_url"] = domains[0]["url"] if domains else "/"
@@ -200,6 +200,9 @@ def dashboard_view(request):
 @site_login_required
 @require_http_methods(["GET", "POST"])
 def password_view(request):
+    if getattr(request, "support", None):
+        messages.error(request, "Support can't change passwords.")
+        return redirect("siteadmin:dashboard")
     form = PasswordChangeForm(request.user, request.POST or None)
     for f in form.fields.values():
         f.widget.attrs.update({"class": "input"})

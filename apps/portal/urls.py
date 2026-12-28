@@ -19,6 +19,7 @@ urlpatterns = [
     path("sites/<int:pk>/suspend/", views_sites.site_toggle_suspend, name="site_toggle_suspend"),
     path("sites/<int:pk>/logins/", views_sites.site_save_login, name="site_save_login"),
     path("sites/<int:pk>/developer-mode/", views_sites.site_developer_mode, name="site_developer_mode"),
+    path("sites/<int:pk>/support/", views_sites.site_support_open, name="site_support_open"),
     # plans
     path("plans/", views_plans.plan_list, name="plan_list"),
     path("plans/new/", views_plans.plan_create, name="plan_create"),

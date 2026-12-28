@@ -81,6 +81,7 @@ MIDDLEWARE = [
     "django.middleware.csrf.CsrfViewMiddleware",
     "django.contrib.auth.middleware.AuthenticationMiddleware",
     "django.contrib.messages.middleware.MessageMiddleware",
+    "apps.portal.support.SupportSessionMiddleware",  # support sessions end with the site's permission
     "apps.sitebuilder.middleware.HistoryActorMiddleware",  # who made each change (history / undo)
     "apps.siteadmin.devmode.DeveloperModeMiddleware",  # designing only while a superadmin allows it
     "django.middleware.clickjacking.XFrameOptionsMiddleware",

@@ -105,3 +105,40 @@ class ErrorLog(models.Model):
     def summary(self):
         """One line for people: what broke."""
         return f"{self.error_type}: {self.message}" if self.error_type else self.message
+
+
+class SupportAccess(models.Model):
+    """A site's admin lets the platform's support team into the site's admin, for a while
+    (see support.py). Without an active one, nobody from the platform can get in."""
+    tenant = models.ForeignKey("tenants.Tenant", on_delete=models.CASCADE, related_name="support_access")
+    granted_by = models.CharField(max_length=254)
+    granted_at = models.DateTimeField(default=timezone.now)
+    expires_at = models.DateTimeField()
+    revoked_at = models.DateTimeField(null=True, blank=True)
+    revoked_by = models.CharField(max_length=254, blank=True)
+
+    class Meta:
+        ordering = ["-granted_at"]
+
+    def __str__(self):
+        return f"{self.tenant_id} until {self.expires_at:%Y-%m-%d %H:%M}"
+
+    @property
+    def active(self):
+        return self.revoked_at is None and self.expires_at > timezone.now()
+
+
+class SupportVisit(models.Model):
+    """One time a super admin opened a site's admin through support access. Its one-time
+    ticket (hashed) carries the super admin from the portal to the site's own domain."""
+    tenant = models.ForeignKey("tenants.Tenant", on_delete=models.CASCADE, related_name="support_visits")
+    access = models.ForeignKey(SupportAccess, on_delete=models.CASCADE, related_name="visits")
+    staff_email = models.CharField(max_length=254)
+    ticket_hash = models.CharField(max_length=64, unique=True)
+    ticket_expires_at = models.DateTimeField()
+    ip = models.GenericIPAddressField(null=True, blank=True)
+    created_at = models.DateTimeField(default=timezone.now)
+    started_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        ordering = ["-created_at"]

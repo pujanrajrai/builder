@@ -17,6 +17,7 @@ from apps.tenants.models import EXPIRING_SOON_DAYS
 
 from .decorators import superadmin_required
 from .helpers import plans_payload, site_url
+from .support import active_access as support_active
 from .views_dashboard import sites_qs
 
 STATUS_FILTERS = [
@@ -137,6 +138,8 @@ def _detail_context(request, tenant, **overrides):
         "current": tenant.current_subscription,
         "history": tenant.subscriptions.select_related("created_by", "cancelled_by"),
         "logins": services.list_logins(tenant),
+        "support_access": support_active(tenant),
+        "support_visits": tenant.support_visits.filter(started_at__isnull=False)[:5],
         "change_form": ChangePlanForm(prefix="change"),
         "login_form": SiteLoginForm(prefix="login"),
         "plans_data": plans_payload(plans),
@@ -224,9 +227,33 @@ def site_save_login(request, pk):
     tenant = _get_site(pk)
     form = SiteLoginForm(request.POST, prefix="login")
     if form.is_valid():
-        created = services.save_login(tenant, form.cleaned_data["email"], form.cleaned_data["password"],
-                                      form.cleaned_data["full_name"])
+        try:
+            created = services.save_login(tenant, form.cleaned_data["email"], form.cleaned_data["password"],
+                                          form.cleaned_data["full_name"])
+        except ValueError as e:
+            messages.error(request, str(e))
+            return redirect("portal:site_detail", pk=tenant.pk)
         messages.success(request, f"Login {'created' if created else 'password updated'} for {form.cleaned_data['email']}.")
         return redirect("portal:site_detail", pk=tenant.pk)
     return render(request, "portal/sites/detail.html",
                   _detail_context(request, tenant, login_form=form, open_panel="login"), status=400)
+
+
+@require_POST
+@superadmin_required
+def site_support_open(request, pk):
+    """Open the site's admin as support, if the site's admin has allowed it right now."""
+    from apps.portal.security import get_client_ip
+
+    from . import support
+
+    tenant = _get_site(pk)
+    domain = tenant.domains.filter(is_primary=True).first() or tenant.domains.first()
+    token = support.issue_ticket(tenant, request.user.email, ip=get_client_ip(request)) if domain else None
+    if token is None:
+        messages.error(request, "This site hasn't turned on support access. Ask its admin to turn it on "
+                                "(their admin > Support access) for as long as you need.")
+        return redirect("portal:site_detail", pk=tenant.pk)
+    r = redirect(f"{site_url(request, domain.domain)}/admin/support/{token}/")
+    r["Referrer-Policy"] = "no-referrer"
+    return r
