@@ -104,6 +104,12 @@ def support_user():
     return user
 
 
+def actor(request):
+    """Who is acting, for every record: the site's person, or "support: <super admin>"."""
+    info = getattr(request, "support", None)
+    return f"support: {info['by']}"[:254] if info else request.user.email
+
+
 def session_info(request):
     """{"by", "until"} while this request is a support session, else None."""
     session = getattr(request, "session", None)
@@ -123,9 +129,11 @@ class SupportSessionMiddleware:
             from django.contrib.auth import logout
             from django.shortcuts import redirect
 
-            access = active_access(request.tenant)
+            from .models import SupportAccess
+
+            access = SupportAccess.objects.filter(pk=info.get("access"), tenant=request.tenant).first()
             until = info.get("until", "")
-            if access is None or until <= timezone.now().isoformat():
+            if access is None or not access.active or until <= timezone.now().isoformat():
                 logout(request)
                 if request.path.startswith("/admin/") and request.path != "/admin/login/":
                     messages.info(request, "Support access has ended for this site.")

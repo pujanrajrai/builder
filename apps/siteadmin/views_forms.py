@@ -23,6 +23,7 @@ from apps.sitebuilder.models import MediaFile
 from apps.sitebuilder.models import FormEntry, SiteForm
 
 from .views import _ctx, site_login_required
+from apps.portal.support import actor
 
 SETTINGS = ("accept_submissions", "public_entries")
 
@@ -454,7 +455,7 @@ def entry_edit(request, pk, entry=None):
             messages.success(request, "Entry saved.")
         else:
             e = FormEntry.objects.create(form=obj, data=data, source=FormEntry.SOURCE_ADMIN, is_read=True,
-                                         is_published="is_published" in request.POST, created_by=request.user.email,
+                                         is_published="is_published" in request.POST, created_by=actor(request),
                                          seo=seo if shown_on else {})
             messages.success(request, "Entry added.")
         if "_addanother" in request.POST:

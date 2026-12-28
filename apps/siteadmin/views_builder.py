@@ -22,6 +22,7 @@ from apps.sitebuilder.rendering import components_map, expand, preview_document
 from apps.sitebuilder.seo import site_icon
 
 from .views import _ctx, _domains, site_login_required
+from apps.portal.support import actor
 
 
 def _site_url(request):
@@ -73,7 +74,7 @@ def kind_of(obj):
 
 
 def _publish(request, obj):
-    obj.publish(request.user.email)
+    obj.publish(actor(request))
     if isinstance(obj, Page):
         if not obj.is_published:
             obj.is_published = True
@@ -215,7 +216,7 @@ def page_toggle(request, pk):
         page.is_published = not page.is_published
         page.save(update_fields=["is_published", "updated_at"])
         if page.is_published and not page.ever_published:
-            page.publish(request.user.email)  # first time: its draft becomes the live version
+            page.publish(actor(request))  # first time: its draft becomes the live version
         messages.success(request, f"“{page.title}” is now {'published' if page.is_published else 'hidden'}.")
     return redirect("siteadmin:pages")
 
@@ -301,7 +302,7 @@ def page_delete(request, pk):
         messages.error(request, "This page can't be deleted. You can change it any way you like.")
         return redirect("siteadmin:pages")
     old_path = page.path
-    page.trash(request.user.email)
+    page.trash(actor(request))
     messages.success(request, f"“{page.title}” moved to the Trash. {old_path} is off your site; restore it from the Trash any time.")
     return redirect("siteadmin:pages")
 
@@ -498,7 +499,7 @@ def _save_uploads(request, uploads, given_title="", only_images=False):
         saved.append(MediaFile.objects.create(
             file=f, title=title, slug=MediaFile.unique_slug(title),
             ext=os.path.splitext(f.name)[1].lower(), name=os.path.basename(f.name)[:255], size=f.size,
-            content_type=(f.content_type or "")[:100], uploaded_by=request.user.email))
+            content_type=(f.content_type or "")[:100], uploaded_by=actor(request)[:254]))
     if len(uploads) > MAX_UPLOADS:
         errors.append(f"Only the first {MAX_UPLOADS} files were uploaded. Upload the rest in another go.")
     return saved, errors

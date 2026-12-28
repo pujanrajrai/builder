@@ -43,6 +43,9 @@ def check(code):
             raise PolicyError("“.format()” is not allowed in algorithms: use an f-string, like f\"{name} has {n}\".", line)
         if isinstance(node, ast.Attribute) and not name_ok(node.attr):
             raise PolicyError(f"“.{node.attr}” is not allowed in algorithms.", line)
+        if isinstance(node, ast.MatchClass) and not all(name_ok(a) for a in node.kwd_attrs):
+            # case object(__class__=c): reads the attribute like obj.__class__
+            raise PolicyError("Attributes starting with _ can't be matched.", line)
         if isinstance(node, ast.Name) and node.id.startswith("__") and node.id not in SAFE_DUNDERS:
             raise PolicyError(f"“{node.id}” is not allowed in algorithms.", line)
         if isinstance(node, ast.Import) and any(a.name.split(".")[0].startswith("_") for a in node.names):

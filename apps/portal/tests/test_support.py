@@ -123,3 +123,18 @@ class SupportAccessTests(Base):
             from apps.sitebuilder.models import ChangeLog
 
             self.assertEqual(ChangeLog.objects.filter(model="secret").first().actor, f"support: {STAFF}")
+
+    def test_a_session_ends_with_its_own_grant_even_if_access_is_turned_on_again(self):
+        support.grant(self.tenant, "owner@acme.test", 4)
+        self.as_support()
+        support.revoke(self.tenant, "owner@acme.test")
+        support.grant(self.tenant, "owner@acme.test", 4)  # a new grant doesn't revive the old session
+        self.assertRedirects(self.site("get", "/admin/"), "/admin/login/", fetch_redirect_response=False)
+
+    def test_undo_by_support_is_marked_as_support(self):
+        from apps.portal.support import actor
+
+        req = type("R", (), {"support": {"by": STAFF}, "user": type("U", (), {"email": support.support_email()})()})()
+        self.assertEqual(actor(req), f"support: {STAFF}")
+        req.support = None
+        self.assertEqual(actor(req), support.support_email())

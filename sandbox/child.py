@@ -169,25 +169,49 @@ class _ModuleView:
         return f"<module {self.__name__!r}>"
 
 
-def _checked_names(names):
-    for n in names:
-        if not isinstance(n, str) or not all(name_ok(part) for part in n.split(".")):
-            raise PermissionError(f"attribute {n!r} is not allowed")
+def _exact(name):
+    """An attribute name as a plain str: a str subclass (class S(str) with its own __str__,
+    split, __eq__ or __hash__) could pass the check as one name and be used as another."""
+    if not isinstance(name, str):
+        raise TypeError("attribute name must be a string")
+    name = str.__str__(name)
+    if type(name) is not str:
+        raise TypeError("attribute name must be a string")
+    return name
+
+
+def _checked_name(name, dotted=False):
+    name = _exact(name)
+    if not all(name_ok(p) for p in (str.split(name, ".") if dotted else [name])):
+        raise PermissionError(f"attribute {name!r} is not allowed")
+    return name
 
 
 def _attrgetter(*names):
-    _checked_names(names)
-    return operator.attrgetter(*names)
+    return operator.attrgetter(*[_checked_name(n, dotted=True) for n in names])
 
 
 def _methodcaller(name, *args, **kwargs):
-    _checked_names([name])
-    return operator.methodcaller(name, *args, **kwargs)
+    return operator.methodcaller(_checked_name(name), *args, **kwargs)
+
+
+def _update_wrapper(wrapper, wrapped, *args, **kwargs):
+    # its assigned=/updated= copy attributes named in strings (e.g. "__globals__")
+    if args or kwargs:
+        raise PermissionError("functools.update_wrapper/wraps take no options in algorithms")
+    return functools.update_wrapper(wrapper, wrapped)
+
+
+def _wraps(wrapped, *args, **kwargs):
+    if args or kwargs:
+        raise PermissionError("functools.update_wrapper/wraps take no options in algorithms")
+    return functools.wraps(wrapped)
 
 
 # helpers that reach attributes by a name in a string get the same check as getattr();
 # string.Formatter (str.format by another name) is left out
-_REPLACE = {"operator": {"attrgetter": _attrgetter, "methodcaller": _methodcaller}}
+_REPLACE = {"operator": {"attrgetter": _attrgetter, "methodcaller": _methodcaller},
+            "functools": {"update_wrapper": _update_wrapper, "wraps": _wraps}}
 _DROP = {"string": {"Formatter"}}
 
 _VIEWS = {}
@@ -231,23 +255,34 @@ SAFE_BUILTINS = {n: getattr(_b, n) for n in (
 
 
 def _getattr(obj, name, *default):
-    if not name_ok(name):
-        raise PermissionError(f"attribute {name!r} is not allowed")
-    return getattr(obj, name, *default)
+    return getattr(obj, _checked_name(name), *default)
 
 
 def _hasattr(obj, name):
+    name = _exact(name)
     return name_ok(name) and hasattr(obj, name)
 
 
 def _setattr(obj, name, value):
-    if not name_ok(name):
-        raise PermissionError(f"attribute {name!r} is not allowed")
-    setattr(obj, name, value)
+    setattr(obj, _checked_name(name), value)
+
+
+_type = type
+
+
+def _safe_type(*args):
+    # type(name, bases, {"__globals__": property(...)}) makes a class whose attribute names
+    # never appear in the code; `class` statements are checked like any other code
+    if len(args) == 3:
+        for k in args[2]:
+            if _exact(k) not in ("__module__", "__qualname__", "__doc__") and not name_ok(k):
+                raise PermissionError(f"attribute {k!r} is not allowed")
+    return _type(*args)
 
 
 SAFE_BUILTINS.update(getattr=_getattr, hasattr=_hasattr, setattr=_setattr)
 SAFE_BUILTINS["__import__"] = _safe_import
+SAFE_BUILTINS["type"] = _safe_type
 SAFE_BUILTINS["__build_class__"] = _b.__build_class__
 SAFE_BUILTINS["DataError"] = DataError
 

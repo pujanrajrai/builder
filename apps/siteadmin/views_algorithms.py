@@ -14,6 +14,7 @@ from apps.sitebuilder.models import Algorithm, SiteForm
 from sandbox.policy import PolicyError, check
 
 from .views import _ctx, site_login_required
+from apps.portal.support import actor
 
 MAX_CODE = 50_000
 
@@ -119,12 +120,12 @@ def algorithm_test(request, pk):
     info = {"method": "POST" if body is not None else "GET", "query": {str(k): str(v) for k, v in query.items()},
             "body": body, "user": request.user.email, "logged_in": True, "test": True}
     try:
-        out = execute(obj.slug, code, info, actor=request.user.email, dry_run=not keep)
+        out = execute(obj.slug, code, info, actor=actor(request), dry_run=not keep)
     except SandboxUnavailable as e:
         return JsonResponse({"ok": False, "error": str(e)})
     from apps.sitebuilder.models import AlgorithmRun
 
     AlgorithmRun.objects.create(algorithm=obj, ok=bool(out.get("ok")), error=(out.get("error") or "")[:500],
                                 duration_ms=out.get("ms", 0), ops=out.get("ops", 0),
-                                by=f"{request.user.email} (test)"[:120], batch=out.get("batch", ""))
+                                by=f"{actor(request)} (test)"[:120], batch=out.get("batch", ""))
     return JsonResponse(out)

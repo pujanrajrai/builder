@@ -13,6 +13,7 @@ from apps.core.views import site_context
 
 from .models import Component, MediaFile, Page, SiteSettings, normalize_path
 from .rendering import components_map, render_page
+from apps.portal.support import actor as support_actor
 
 
 def site_page(request, path=""):
@@ -316,7 +317,7 @@ def algorithm_run(request, slug):
     info = {"method": request.method, "query": {k: request.GET.get(k)[:2000] for k in list(request.GET)[:50]},
             "body": body, "user": request.user.email if signed_in else None, "logged_in": signed_in,
             "path": request.path, "test": False}
-    actor = request.user.email if signed_in else "visitor"
+    actor = support_actor(request) if signed_in else "visitor"
     try:
         out = execute(algo.slug, algo.code, info, actor=actor, visitor=not signed_in)
     except SandboxUnavailable:

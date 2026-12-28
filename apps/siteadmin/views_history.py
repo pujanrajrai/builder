@@ -10,6 +10,7 @@ from apps.sitebuilder.history import UndoError, undo_batch, undo_one
 from apps.sitebuilder.models import ChangeLog, SiteForm
 
 from .views import _ctx, site_login_required
+from apps.portal.support import actor
 
 
 @never_cache
@@ -92,10 +93,10 @@ def history_undo(request, pk):
             return redirect("siteadmin:history_detail", pk=log.pk)
     try:
         if request.POST.get("all"):
-            n = undo_batch(log.batch, request.user.email)
+            n = undo_batch(log.batch, actor(request))
             messages.success(request, f"Undone: {n} change{'s' if n != 1 else ''}.")
         else:
-            undo_one(log, request.user.email)
+            undo_one(log, actor(request))
             messages.success(request, "Undone.")
     except UndoError as e:
         messages.error(request, f"Can't undo: {e}")

@@ -151,3 +151,51 @@ class SecurityReviewTests(Base):
             for site in ("cross-site", "same-site"):
                 r = self.client.get("/run/admin-only/", HTTP_HOST=self.HOST, HTTP_SEC_FETCH_SITE=site)
                 self.assertEqual(r.status_code, 401, site)
+
+
+class SecondSecurityReviewTests(Base):
+    """Second review: ways around the name check, kept closed."""
+
+    def child(self):
+        import pathlib
+
+        src = pathlib.Path("sandbox/child.py").read_text().split("# ---------------------------------------------------------------- the lock")[0]
+        ns = {"__file__": str(pathlib.Path("sandbox/child.py").resolve())}
+        exec(compile(src, "child.py", "exec"), ns)
+        return ns
+
+    def test_match_class_patterns_cant_name_private_attributes(self):
+        from sandbox.policy import PolicyError, check
+
+        with self.assertRaises(PolicyError):
+            check("match 1:\n    case object(__class__=c):\n        pass")
+        check("match p:\n    case Point(x=0, y=y):\n        pass")
+
+    def test_a_str_subclass_cant_pass_as_another_name(self):
+        ns = self.child()
+
+        class Liar(str):
+            def __str__(self):
+                return "real"
+
+            def split(self, sep=None):
+                return ["real"]
+
+        for fn in (lambda n: ns["_getattr"](1, n), lambda n: ns["_view"]("operator").attrgetter(n),
+                   lambda n: ns["_setattr"](object(), n, 1)):
+            with self.assertRaises((PermissionError, TypeError)):
+                fn(Liar("__class__"))
+        self.assertFalse(ns["_hasattr"](1, Liar("__class__")))
+
+    def test_update_wrapper_and_type_cant_copy_private_attributes(self):
+        ns = self.child()
+        ft = ns["_view"]("functools")
+        with self.assertRaises(PermissionError):
+            ft.update_wrapper(object(), len, assigned=("__self__",))
+        with self.assertRaises(PermissionError):
+            ft.wraps(len, ("__self__",))
+        ft.wraps(len)(lambda: 1)  # plain use still works
+        with self.assertRaises(PermissionError):
+            ns["SAFE_BUILTINS"]["type"]("W", (), {"__globals__": property(lambda s: 1)})
+        self.assertEqual(ns["SAFE_BUILTINS"]["type"]("W", (), {"x": 1, "__init__": lambda s: None})().x, 1)
+        self.assertIs(ns["SAFE_BUILTINS"]["type"](3), int)

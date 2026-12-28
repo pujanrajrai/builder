@@ -25,6 +25,7 @@ from apps.sitebuilder.forms import DashComponentForm, DashPageForm
 from apps.sitebuilder.models import Algorithm, DashComponent, DashPage, MediaFile, Revision
 
 from .views import _ctx, _domains, admin_settings, safe_mode, site_login_required
+from apps.portal.support import actor
 
 
 def _site_url(request):
@@ -155,7 +156,7 @@ def page_toggle(request, pk):
     page.is_published = not page.is_published
     page.save(update_fields=["is_published", "updated_at"])
     if page.is_published and not page.ever_published:
-        page.publish(request.user.email)
+        page.publish(actor(request))
     messages.success(request, f"“{page.title}” is now {'live' if page.is_published else 'hidden'}.")
     return redirect("siteadmin:dash_pages")
 
@@ -170,7 +171,7 @@ def page_delete(request, pk):
                                 "Switch it off first, or publish another page at /.")
         return redirect("siteadmin:dash_page_edit", pk=page.pk)
     old = page.path
-    page.trash(request.user.email)
+    page.trash(actor(request))
     messages.success(request, f"“{page.title}” moved to the Trash. {old} is free again; restore it any time.")
     return redirect("siteadmin:dash_pages")
 
@@ -366,7 +367,7 @@ def api_data(request):
 
     from apps.sitebuilder import adminapi
 
-    status, payload = adminapi.handle(request.body, request.user.email)
+    status, payload = adminapi.handle(request.body, actor(request))
     r = (HttpResponse(payload, content_type="application/json", status=status) if isinstance(payload, str)
          else JsonResponse(payload, status=status))
     r["Cache-Control"] = "no-store"
@@ -395,7 +396,7 @@ def api_upload(request):
     f.seek(0)
     if ext is None:
         return JsonResponse({"ok": False, "error": "Only photos (JPG, PNG, WebP) and PDF files."}, status=400)
-    who = request.user.email
+    who = actor(request)
     for seconds, limit in UPLOAD_LIMITS:
         if not adminapi.take(f"upload:{who}"[:180], seconds, limit):
             return JsonResponse({"ok": False, "error": "Too many uploads: try again later."}, status=429)

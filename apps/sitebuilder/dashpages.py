@@ -24,6 +24,7 @@ import re
 from datetime import timedelta
 
 from django.utils import timezone
+from apps.portal.support import actor
 
 MAX_LOOP = 500
 MAX_OUTPUT = 3 * 1024 * 1024
@@ -367,7 +368,7 @@ def run_page_algorithm(request, algo, page_path, query, *, dry_run):
 
     if algo is None or not algo.is_active:
         return {}, ("" if algo is None else f"The algorithm “{algo.name}” is switched off.")
-    email = request.user.email[:120]
+    email = actor(request)[:120]
     minute = timezone.now() - timedelta(minutes=1)
     if AlgorithmRun.objects.filter(by=email, created_at__gte=minute).count() >= RUN_USER_LIMIT:
         return {}, f"Too many algorithm runs: at most {RUN_USER_LIMIT} a minute per person. Try again in a minute."
@@ -376,7 +377,7 @@ def run_page_algorithm(request, algo, page_path, query, *, dry_run):
     info = {"method": "GET", "query": query, "body": None, "user": request.user.email, "logged_in": True,
             "path": page_path, "dashboard": True, "test": dry_run}
     try:
-        out = execute(algo.slug, algo.code, info, actor=request.user.email, dry_run=dry_run, timeout=PAGE_ALGO_TIMEOUT)
+        out = execute(algo.slug, algo.code, info, actor=actor(request), dry_run=dry_run, timeout=PAGE_ALGO_TIMEOUT)
     except SandboxUnavailable as e:
         return {}, str(e)
     AlgorithmRun.objects.create(algorithm=algo, ok=bool(out.get("ok")), error=(out.get("error") or "")[:500],

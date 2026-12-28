@@ -17,10 +17,7 @@ from .views import _ctx, site_login_required
 MAX_SESSION = timedelta(hours=2)  # one visit, even when access lasts longer
 
 
-def actor(request):
-    """Who is acting, for records: the site's person, or the support person by name."""
-    info = getattr(request, "support", None)
-    return f"support: {info['by']}" if info else request.user.email
+actor = support.actor
 
 
 @never_cache
@@ -61,7 +58,8 @@ def support_enter(request, token):
     user = support.support_user()
     login(request, user, backend="django.contrib.auth.backends.ModelBackend")
     until = min(visit.access.expires_at, timezone.now() + MAX_SESSION)
-    request.session[support.SESSION_KEY] = {"by": visit.staff_email, "until": until.isoformat(), "visit": visit.pk}
+    request.session[support.SESSION_KEY] = {"by": visit.staff_email, "until": until.isoformat(), "visit": visit.pk,
+                                           "access": visit.access_id}
     request.session.set_expiry(until)
     r = redirect("siteadmin:dashboard")
     r["Referrer-Policy"] = "no-referrer"
